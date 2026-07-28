@@ -27,13 +27,20 @@ export function MatrixRain({ active }: { active: boolean }) {
     let drops: number[] = []
 
     const resize = () => {
-      canvas.width = window.innerWidth
-      canvas.height = window.innerHeight
+      const viewport = window.visualViewport
+      canvas.width = viewport?.width ?? window.innerWidth
+      canvas.height = viewport?.height ?? window.innerHeight
       cols = Math.floor(canvas.width / fontSize)
       drops = Array.from({ length: cols }, () => Math.random() * -50)
     }
     resize()
     window.addEventListener('resize', resize)
+
+    const viewport = window.visualViewport
+    if (viewport) {
+      viewport.addEventListener('resize', resize)
+      viewport.addEventListener('scroll', resize)
+    }
 
     let frame = 0
     const draw = () => {
@@ -67,6 +74,10 @@ export function MatrixRain({ active }: { active: boolean }) {
     return () => {
       cancelAnimationFrame(rafRef.current)
       window.removeEventListener('resize', resize)
+      if (viewport) {
+        viewport.removeEventListener('resize', resize)
+        viewport.removeEventListener('scroll', resize)
+      }
     }
   }, [active])
 
