@@ -214,7 +214,7 @@ export function Terminal({ headerHeight, theme, onTheme, audioPlaying, onAudioTo
       case 'download':
       case 'resume':
         push(['↓ Opening resume.pdf…'])
-        window.open('/resume.pdf', '_blank', 'noopener,noreferrer')
+        window.open('./resume.pdf', '_blank', 'noopener,noreferrer')
         break
 
       case 'theme': {

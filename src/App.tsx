@@ -453,7 +453,7 @@ export default function App() {
                   {copied ? <Check size={11} /> : <Copy size={11} />}
                   {copied ? 'COPIED TO CLIPBOARD' : '[Copy Contact]'}
                 </button>
-                <a href="/resume.pdf" target="_blank" rel="noopener noreferrer"
+                <a href="./resume.pdf" target="_blank" rel="noopener noreferrer"
                   onClick={() => audio.click()}
                   style={{ border: '1px solid var(--border)', color: 'var(--fg-muted)' }}
                   className="flex items-center gap-2 px-3 py-1.5 text-xs hover:opacity-75">
