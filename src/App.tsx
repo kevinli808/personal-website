@@ -505,23 +505,31 @@ export default function App() {
               <div className="flex-1">
                 <ExpEntry org="UBC Sustaingineering" role="Software Developer (Software & Electrical Team)" period="Sept 2025 – Present"
                   bullets={[
-                    'Incorporating sensors into the Sustainable Mobile Research Testbed (SMRT) Project.',
-                    'Programming a Remote Monitoring System (RMS) to collect and process operational data.',
+                    'Work within a team to incorporate a remote monitoring system (RMS) into the Sustainable Mobile Research Testbed (SMRT) Project to collect various data.',
+                    'Create the front-end for the RMS website to allow visualization of sensor data.',
                   ]} />
                 <ExpEntry org="UBC-V Senate" role="Applied Science Student Senator" period="Apr 2026 – Present"
                   bullets={[
                     "Representing 7,000+ undergraduate students on UBC's highest academic governing body.",
                     "Interfacing with the EUS, Nursing Undergraduate Society (NUS), and Planning Students' Association (PSA).",
                   ]} />
-                <ExpEntry org="UBC ECE – Dependable Systems Lab" role="Research Intern" period="May 2026 – July 2026"
-                  bullets={['Integrating cybersecurity applications into system frameworks.']} />
+                <ExpEntry org="UBC ECE – Dependable Systems Lab" role="Research Intern" period="May 2026 – August 2026"
+                  bullets={[
+                    'Implement an end-to-end execution framework to automate connections between custom LLVM passes and static analysis scripts.',
+                    'Refactor shell execution scripts to dynamically pass runtime configuration parameters, eliminating manual build step',
+                    'configurations and establishing consistent output file structures for downstream analysis.'
+                    ]} />
                 <ExpEntry org="UBC Engineering Undergraduate Society (EUS)" role="Vice-President First Year Council" period="Oct 2025 – Apr 2026"
                   bullets={[
-                    'Managed EWeek and special projects for over 1,200 first-year engineering students.',
-                    'Collaborated across undergraduate societies for faculty-wide integration.',
+                    'Plan EWeek and other special projects/events for over 1200 First Year Engineering Undergraduates.',
+                    'Represent First Year Engineering Undergraduates on the EWeek Committee.',
+                    'Communicate and collaborate with other undergraduate societies to coordinate joint events.'
                   ]} />
                 <ExpEntry org="Dept. of National Defence – Vernon Cadet Training Centre" role="Professional Development Staff Cadet" period="Summer 2024"
-                  bullets={['Formulated instructional standards and provided guidance to staff cadets.']} />
+                  bullets={[
+                    'Work in a team of 5 Staff Cadets to create recommendations based on observations of how Staff interact, teach and behave around Course Cadets.', 
+                    'Provided instructional support and guidance to Staff Cadets to help improve the quality of teaching.',
+                    'Documented and implemented the general standards on base (Barrack/Bed, Mess Hall, Dress, etc).']} />
               </div>
             </div>
           </section>
@@ -534,6 +542,13 @@ export default function App() {
             <div className="flex items-start gap-3">
               <Folder size={14} style={{ color: 'var(--fg-dim)' }} className="mt-1 shrink-0" />
               <div className="flex-1">
+                <ProjEntry name="Film ’n Fish" sub="3D fishing game"
+                  tech={['React', 'Vite', 'Three.js']}
+                  bullets={[
+                    ' Develop a low-poly field-journal fishing game, implementing orbit camera rotation, pitch navigation, third and first person, and a cardinal compass HUD to maintain spatial awareness across 3D environments.',
+                    'Add raycasting and projectile trajectory calculations to allow players to aim, charge, and accurately release fishing lines.',
+                    'Design a Settings menu, Field Journal–that dynamically tracks species discovery, photos, and catches–and an integrated Shop interface.'
+                  ]} />
                 <ProjEntry name="Auto-Score: The Future of Scorekeeping" sub="Computer vision scoreboard"
                   tech={['C++', 'Python', 'OpenCV', 'ESP32-CAM', 'Arduino']}
                   bullets={[
