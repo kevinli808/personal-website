@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/projects/auto-score",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/projects/auto-score/",
+      "destination": "/index.html"
+    }
+  ]
+}

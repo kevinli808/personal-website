@@ -5,7 +5,9 @@ import {
   Terminal as TermIcon, Folder, Briefcase, Sun, Moon,
 } from 'lucide-react'
 import { Terminal, type ThemeName } from './Terminal'
-import { MatrixRain } from './MatrixRain'
+import PortfolioGame, { useGameReducedMotion } from './PortfolioGame'
+import AutoScorePage from './AutoScorePage'
+import { copyTextToClipboard } from './clipboard'
 
 // Theme hook: reads the persisted site palette from the document root and toggles it cleanly.
 
@@ -43,49 +45,76 @@ function useAudio() {
   const ctxRef  = useRef<AudioContext | null>(null)   // key-click only
 
   const [playing, setPlaying]   = useState(false)
+  const [playbackError, setPlaybackError] = useState(false)
   const [station, setStation]   = useState<'lofi' | 'rain'>('lofi')
   const [keyclick, setKeyclick] = useState(true)
   const stationRef = useRef<'lofi' | 'rain'>('lofi')
   stationRef.current = station
 
-  useEffect(() => {
-    const lofi = new Audio('/lofi.mp3')
-    lofi.loop = true; lofi.volume = 0.32; lofi.preload = 'metadata'
-    const onMeta = () => {
-      if (lofi.duration && isFinite(lofi.duration))
-        lofi.currentTime = Math.random() * lofi.duration
+  const getAudio = useCallback((s: 'lofi' | 'rain') => {
+    const ref = s === 'lofi' ? lofiRef : rainRef
+    if (ref.current) return ref.current
+
+    const audio = new Audio(`${import.meta.env.BASE_URL}${s}.mp3`)
+    audio.loop = true
+    audio.volume = s === 'lofi' ? 0.32 : 0.45
+    audio.preload = 'metadata'
+    if (s === 'lofi') {
+      audio.addEventListener('loadedmetadata', () => {
+        if (audio.duration && Number.isFinite(audio.duration))
+          audio.currentTime = Math.random() * audio.duration
+      }, { once: true })
     }
-    lofi.addEventListener('loadedmetadata', onMeta)
+    ref.current = audio
+    return audio
+  }, [])
 
-    const rain = new Audio('/rain.mp3')
-    rain.loop = true; rain.volume = 0.45; rain.preload = 'metadata'
-
-    lofiRef.current = lofi; rainRef.current = rain
+  useEffect(() => {
     return () => {
-      lofi.removeEventListener('loadedmetadata', onMeta)
-      lofi.pause(); lofi.src = ''
-      rain.pause(); rain.src = ''
+      for (const audio of [lofiRef.current, rainRef.current]) {
+        audio?.pause()
+        if (audio) audio.src = ''
+      }
       lofiRef.current = null; rainRef.current = null
     }
   }, [])
 
   const togglePlay = useCallback(async () => {
-    const a = stationRef.current === 'lofi' ? lofiRef.current : rainRef.current
-    if (!a) return
-    if (playing) { a.pause(); setPlaying(false) }
-    else { try { await a.play() } catch (_) {} setPlaying(true) }
-  }, [playing])
+    if (playing) {
+      const current = stationRef.current === 'lofi' ? lofiRef.current : rainRef.current
+      current?.pause()
+      setPlaying(false)
+      setPlaybackError(false)
+      return
+    }
+
+    try {
+      await getAudio(stationRef.current).play()
+      setPlaying(true)
+      setPlaybackError(false)
+    } catch {
+      setPlaying(false)
+      setPlaybackError(true)
+    }
+  }, [getAudio, playing])
 
   const selectStation = useCallback(async (s: 'lofi' | 'rain') => {
     const wasPlaying = playing
     const prev = stationRef.current === 'lofi' ? lofiRef.current : rainRef.current
     if (wasPlaying) prev?.pause()
     stationRef.current = s; setStation(s)
-    if (wasPlaying) {
-      const next = s === 'lofi' ? lofiRef.current : rainRef.current
-      try { await next?.play() } catch (_) {}
+    setPlaybackError(false)
+    try {
+      const next = getAudio(s)
+      if (wasPlaying) {
+        await next.play()
+        setPlaying(true)
+      }
+    } catch {
+      setPlaying(false)
+      setPlaybackError(true)
     }
-  }, [playing])
+  }, [getAudio, playing])
 
   // Pre-rendered key-click buffers (built once via OfflineAudioContext for quality)
   const keyBufsRef = useRef<AudioBuffer[] | null>(null)
@@ -153,14 +182,14 @@ function useAudio() {
     } catch (_) {}
   }, [keyclick, buildKeyBufs])
 
-  return { playing, station, keyclick, setKeyclick, togglePlay, selectStation, click }
+  return { playing, playbackError, station, keyclick, setKeyclick, togglePlay, selectStation, click }
 }
 
 // ─── Primitives ───────────────────────────────────────────────────────────────
 
 function Tag({ t }: { t: string }) {
   return (
-    <span style={{ border: '1px solid var(--tag-border)', color: 'var(--tag-text)' }}
+    <span data-platform="chip" style={{ border: '1px solid var(--tag-border)', color: 'var(--tag-text)' }}
       className="inline-block px-1.5 py-0 text-[10px] font-bold tracking-wide mr-1 mb-1 transition-colors duration-200">
       [{t}]
     </span>
@@ -169,20 +198,30 @@ function Tag({ t }: { t: string }) {
 
 function Prompt({ cmd }: { cmd: string }) {
   return (
-    <div className="flex items-center gap-2 mb-4 text-sm">
-      <TermIcon size={13} style={{ color: 'var(--fg-dim)' }} className="shrink-0" />
+    <h2 data-platform="checkpoint" className="flex min-w-0 items-center gap-2 mb-4 text-sm">
+      <TermIcon size={13} style={{ color: 'var(--fg-dim)' }} className="shrink-0" aria-hidden />
       <span style={{ color: 'var(--fg-muted)' }}>$</span>
-      <span className="font-bold tracking-tight" style={{ color: 'var(--fg)' }}>{cmd}</span>
+      <span className="min-w-0 break-all font-bold tracking-tight" style={{ color: 'var(--fg)' }}>{cmd}</span>
+    </h2>
+  )
+}
+
+function Rule({ className = 'my-10' }: { className?: string }) {
+  return (
+    <div data-platform="rule" aria-hidden="true" className={`flex items-center ${className}`}>
+      <span style={{ color: 'var(--border)' }} className="text-xs select-none">+</span>
+      <div className="flex-1" style={{ borderTop: '1px solid var(--border)' }} />
+      <span style={{ color: 'var(--border)' }} className="text-xs select-none">+</span>
     </div>
   )
 }
 
-function Rule() {
+function FrameRule({ platform = 'rule' }: { platform?: 'spawn' | 'rule' }) {
   return (
-    <div className="flex items-center my-10">
-      <span style={{ color: 'var(--border)' }} className="text-xs select-none">+</span>
+    <div data-platform={platform} aria-hidden="true" className="flex items-center text-[11px] leading-none select-none">
+      <span style={{ color: 'var(--border)' }}>+</span>
       <div className="flex-1" style={{ borderTop: '1px solid var(--border)' }} />
-      <span style={{ color: 'var(--border)' }} className="text-xs select-none">+</span>
+      <span style={{ color: 'var(--border)' }}>+</span>
     </div>
   )
 }
@@ -194,8 +233,8 @@ function HBtn({ active, onClick, children, title }: {
     ? { background: 'var(--fg)', color: 'var(--bg)', border: '1px solid var(--fg)' }
     : { background: 'transparent', color: 'var(--fg)', border: '1px solid var(--border)' }
   return (
-    <button onClick={onClick} title={title} style={s}
-      className="flex items-center gap-1 px-2 py-0.5 text-[11px] transition-colors duration-150 hover:opacity-75">
+    <button onClick={onClick} title={title} aria-pressed={active} style={s}
+      className="header-control flex items-center gap-1 px-2 py-0.5 text-[11px] transition-colors duration-150 hover:opacity-75">
       {children}
     </button>
   )
@@ -206,7 +245,7 @@ function ExpEntry({ org, role, period, bullets, subEntries }: {
   subEntries?: { title: string; period: string; bullets: string[] }[]
 }) {
   return (
-    <div style={{ borderLeftColor: 'var(--border)' }}
+    <div data-platform="card" style={{ borderLeftColor: 'var(--border)' }}
       className="border-l-2 pl-4 pb-5 mb-1 pr-3 pt-1 transition-all duration-150"
       onMouseEnter={e => {
         e.currentTarget.style.borderLeftColor = 'var(--border-strong)'
@@ -218,13 +257,13 @@ function ExpEntry({ org, role, period, bullets, subEntries }: {
       }}
     >
       <div className="flex flex-wrap gap-x-3 justify-between items-start mb-0.5">
-        <span className="text-sm font-bold" style={{ color: 'var(--fg)' }}>{org}</span>
-        <span className="text-[11px] tabular-nums shrink-0 mt-0.5" style={{ color: 'var(--fg-muted)' }}>{period}</span>
+        <span data-platform="title" className="text-sm font-bold" style={{ color: 'var(--fg)' }}>{org}</span>
+        <span data-platform="date" className="text-[11px] tabular-nums shrink-0 mt-0.5" style={{ color: 'var(--fg-muted)' }}>{period}</span>
       </div>
-      <div className="text-xs italic mb-2" style={{ color: 'var(--fg-muted)' }}>{role}</div>
+      <div data-platform="line" className="text-xs italic mb-2" style={{ color: 'var(--fg-muted)' }}>{role}</div>
       <ul className="space-y-0.5">
         {bullets.map((b, i) => (
-          <li key={i} className="flex gap-2 text-xs" style={{ color: 'var(--fg-muted)' }}>
+          <li key={i} data-platform="bullet" className="flex gap-2 text-xs" style={{ color: 'var(--fg-muted)' }}>
             <span style={{ color: 'var(--fg-dim)' }} className="select-none shrink-0 mt-px">›</span>
             <span>{b}</span>
           </li>
@@ -235,12 +274,12 @@ function ExpEntry({ org, role, period, bullets, subEntries }: {
           {subEntries.map(entry => (
             <div key={entry.title}>
               <div className="flex flex-wrap gap-x-3 justify-between items-start mb-1">
-                <span className="text-xs font-bold" style={{ color: 'var(--fg)' }}>{entry.title}</span>
-                <span className="text-[10px] tabular-nums shrink-0 mt-0.5" style={{ color: 'var(--fg-muted)' }}>{entry.period}</span>
+                <span data-platform="title" className="text-xs font-bold" style={{ color: 'var(--fg)' }}>{entry.title}</span>
+                <span data-platform="date" className="text-[10px] tabular-nums shrink-0 mt-0.5" style={{ color: 'var(--fg-muted)' }}>{entry.period}</span>
               </div>
               <ul className="space-y-0.5">
                 {entry.bullets.map((bullet, i) => (
-                  <li key={i} className="flex gap-2 text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                  <li key={i} data-platform="bullet" className="flex gap-2 text-[11px]" style={{ color: 'var(--fg-muted)' }}>
                     <span style={{ color: 'var(--fg-dim)' }} className="select-none shrink-0 mt-px">›</span>
                     <span>{bullet}</span>
                   </li>
@@ -258,7 +297,7 @@ function ProjEntry({ name, sub, tech, bullets }: {
   name: string; sub: string; tech: string[]; bullets: string[]
 }) {
   return (
-    <div style={{ border: '1px solid var(--border)' }}
+    <div data-platform="card" style={{ border: '1px solid var(--border)' }}
       className="p-4 mb-3 transition-all duration-150"
       onMouseEnter={e => {
         e.currentTarget.style.borderColor = 'var(--border-strong)'
@@ -270,13 +309,13 @@ function ProjEntry({ name, sub, tech, bullets }: {
       }}
     >
       <div className="flex flex-wrap gap-x-3 justify-between items-start mb-2">
-        <span className="font-bold text-sm" style={{ color: 'var(--fg)' }}>{name}</span>
-        <span className="text-[11px] italic mt-0.5" style={{ color: 'var(--fg-muted)' }}>{sub}</span>
+        <span data-platform="title" className="font-bold text-sm" style={{ color: 'var(--fg)' }}>{name}</span>
+        <span data-platform="line" className="text-[11px] italic mt-0.5" style={{ color: 'var(--fg-muted)' }}>{sub}</span>
       </div>
       <div className="flex flex-wrap mb-3">{tech.map(t => <Tag key={t} t={t} />)}</div>
       <ul className="space-y-0.5">
         {bullets.map((b, i) => (
-          <li key={i} className="flex gap-2 text-xs" style={{ color: 'var(--fg-muted)' }}>
+          <li key={i} data-platform="bullet" className="flex gap-2 text-xs" style={{ color: 'var(--fg-muted)' }}>
             <span style={{ color: 'var(--fg-dim)' }} className="select-none shrink-0 mt-px">›</span>
             <span>{b}</span>
           </li>
@@ -291,34 +330,80 @@ function ProjEntry({ name, sub, tech, bullets }: {
 export default function App() {
   const { theme, applyTheme, cycle: cycleTheme } = useTheme()
   const audio = useAudio()
-  const [copied, setCopied] = useState(false)
-  const [matrixRain, setMatrixRain] = useState(false)
+  const basePath = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL.slice(0, -1) : import.meta.env.BASE_URL
+  const autoScorePath = `${basePath}/projects/auto-score`
+  const currentPath = window.location.pathname.replace(/\/+$/, '') || '/'
+  const isAutoScorePage = currentPath === autoScorePath
+  const isHomePage = currentPath === (basePath || '/')
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'success' | 'error'>('idle')
+  const [gamePlaying, setGamePlaying] = useState(false)
+  const reduceGameMotion = useGameReducedMotion()
   const [statusHover, setStatusHover] = useState(false)
   const [headerH, setHeaderH] = useState(88)
   const headerRef = useRef<HTMLElement>(null)
+  const gameButton = useRef<HTMLButtonElement>(null)
+
+  const stopGame = useCallback(() => {
+    setGamePlaying(false)
+    const button = gameButton.current
+    const rect = button?.getBoundingClientRect()
+    if (rect && rect.top >= (headerRef.current?.getBoundingClientRect().bottom ?? 0) && rect.bottom <= window.innerHeight) {
+      button?.focus({ preventScroll: true })
+    }
+  }, [])
+  const toggleTerminalGame = useCallback(() => {
+    if (!isHomePage) return 'unavailable'
+    if (reduceGameMotion) return 'reduced-motion'
+    setGamePlaying(!gamePlaying)
+    return gamePlaying ? 'stopped' : 'started'
+  }, [gamePlaying, isHomePage, reduceGameMotion])
+
+  useEffect(() => {
+    if (!isHomePage || reduceGameMotion) setGamePlaying(false)
+  }, [isHomePage, reduceGameMotion])
 
   // Measure the sticky header height so the page content can reserve the correct top padding.
   useEffect(() => {
     if (!headerRef.current) return
-    const ro = new ResizeObserver(() => setHeaderH(headerRef.current?.offsetHeight ?? 88))
+    const updateHeaderHeight = () => {
+      const height = headerRef.current?.offsetHeight ?? 88
+      document.documentElement.style.setProperty('--fixed-header-height', `${height}px`)
+      setHeaderH(height)
+    }
+    updateHeaderHeight()
+    const ro = new ResizeObserver(updateHeaderHeight)
     ro.observe(headerRef.current)
     return () => ro.disconnect()
   }, [])
+
+  useEffect(() => {
+    if (!isHomePage || !window.location.hash) return
+    const targetId = window.location.hash.slice(1)
+    let frame = 0
+    const timeout = window.setTimeout(() => {
+      frame = requestAnimationFrame(() => {
+        document.getElementById(targetId)?.scrollIntoView({ behavior: 'instant' })
+      })
+    }, 100)
+    return () => {
+      window.clearTimeout(timeout)
+      if (frame) cancelAnimationFrame(frame)
+    }
+  }, [isHomePage])
 
   // Shared action wrapper: plays the tactile key-click before the underlying action runs.
   const btn = (fn: () => void) => { audio.click(); fn() }
 
   // Please don't sell my infomation... 
   const CONTACT = 'Kevin Li | (236) 518-7903 | kevin.shangkun.li@gmail.com'
-  const copy = () => {
+  const copy = async () => {
     try {
-      const el = document.createElement('textarea')
-      el.value = CONTACT
-      el.style.cssText = 'position:fixed;top:-9999px;opacity:0'
-      document.body.appendChild(el); el.select()
-      document.execCommand('copy'); document.body.removeChild(el)
-    } catch (_) {}
-    setCopied(true); setTimeout(() => setCopied(false), 2200)
+      await copyTextToClipboard(CONTACT)
+      setCopyStatus('success')
+    } catch {
+      setCopyStatus('error')
+    }
+    window.setTimeout(() => setCopyStatus('idle'), 2200)
   }
 
   const ThemeIcon = THEME_ICONS[theme]
@@ -326,12 +411,12 @@ export default function App() {
   return (
     // The overall shell is a fixed header with a scrollable content stack and a bottom terminal.
     <div style={{ background: 'var(--bg)', color: 'var(--fg)', fontFamily: "'JetBrains Mono', monospace" }}
-      className="min-h-screen transition-colors duration-200">
+      className="min-h-screen overflow-x-hidden transition-colors duration-200">
 
-      <MatrixRain active={matrixRain} />
+      {isHomePage && !reduceGameMotion && gamePlaying && <PortfolioGame onStop={stopGame} />}
 
       {/* ═══════════════════ FIXED HEADER ════════════════════════════════════ */}
-      <header ref={headerRef} style={{ background: 'var(--bg)', borderBottom: '1px solid var(--border)', zIndex: 50 }}
+      <header data-game-ceiling ref={headerRef} style={{ background: 'var(--bg)', borderBottom: '1px solid var(--border)', zIndex: 50 }}
         className="fixed top-0 inset-x-0 transition-colors duration-200">
 
         {/* Row 1: terminal-style identity block and the compact contact badges. */}
@@ -348,6 +433,7 @@ export default function App() {
             {/* Desktop: status badge — fixed width from longer text, crossfades on hover */}
             <a
               href="mailto:kevin.shangkun.li@gmail.com"
+              aria-label="Email Kevin Li"
               onMouseEnter={() => setStatusHover(true)}
               onMouseLeave={() => setStatusHover(false)}
               style={{
@@ -386,6 +472,7 @@ export default function App() {
             {/* Mobile: compact badge */}
             <a
               href="mailto:kevin.shangkun.li@gmail.com"
+              aria-label="Email Kevin Li"
               style={{ border: '1px solid var(--badge-border)', color: 'var(--badge-text)', textDecoration: 'none' }}
               className="px-1.5 py-0.5 inline sm:hidden"
             >
@@ -399,7 +486,8 @@ export default function App() {
           className="flex flex-wrap items-center gap-2 px-5 py-2 text-[11px] transition-colors duration-200">
           <span style={{ color: 'var(--fg-dim)' }} className="mr-1 hidden sm:inline">AUDIO</span>
 
-          <HBtn onClick={() => btn(audio.togglePlay)}>
+          <HBtn active={audio.playing} onClick={() => btn(audio.togglePlay)}
+            title={audio.playbackError ? 'Audio playback failed; click to retry' : 'Toggle audio playback'}>
             {audio.playing ? <Pause size={9} /> : <Play size={9} />}
             <span>{audio.playing ? 'PAUSE' : 'PLAY'}</span>
           </HBtn>
@@ -422,7 +510,7 @@ export default function App() {
           </HBtn>
 
           <span style={{ color: 'var(--border)' }} className="hidden sm:inline">|</span>
-          <HBtn onClick={() => btn(cycleTheme)} title="Toggle theme">
+          <HBtn active={theme === 'dark'} onClick={() => btn(cycleTheme)} title="Toggle theme">
             <ThemeIcon size={9} />
             <span className="hidden sm:inline">THEME: {theme.toUpperCase()}</span>
           </HBtn>
@@ -430,35 +518,35 @@ export default function App() {
       </header>
 
       {/* ═════════════════ PAGE CONTENT ══════════════════════════════════ */}
-      <main
+      <main data-game-level={isHomePage ? '' : undefined}
         className="max-w-2xl mx-auto px-5 pt-10"
         style={{ paddingTop: headerH + 24, paddingBottom: 100, position: 'relative', zIndex: 2 }}
       >
+        {isAutoScorePage ? <AutoScorePage /> : (
+          <>
 
           {/* ── HERO ──────────────────────────────────────────────────────── */}
           <section id="about">
-            <div style={{ color: 'var(--border)' }} className="text-[11px] select-none whitespace-pre font-mono leading-none overflow-hidden">
-              {`+${'─'.repeat(58)}+`}
-            </div>
+            <FrameRule platform="spawn" />
             <div style={{ borderLeft: '1px solid var(--border)', borderRight: '1px solid var(--border)' }}
               className="px-5 py-6">
-              <h1 className="text-4xl font-black tracking-tight leading-none mb-2" style={{ color: 'var(--fg)' }}>
+              <h1 data-platform="title" className="text-4xl font-black tracking-tight leading-none mb-2" style={{ color: 'var(--fg)' }}>
                 Kevin Li
               </h1>
-              <p className="text-sm mb-1 leading-snug" style={{ color: 'var(--fg-muted)' }}>
+              <p data-platform="line" className="text-sm mb-1 leading-snug" style={{ color: 'var(--fg-muted)' }}>
                 Computer Engineering Student @ The University of British Columbia
               </p>
-              <p className="text-[11px] italic mb-5 leading-snug" style={{ color: 'var(--fg-dim)' }}>
+              <p data-platform="line" className="text-[11px] italic mb-5 leading-snug" style={{ color: 'var(--fg-dim)' }}>
                 Available for 4, 8, or 12-month co-op beginning May 2027.
               </p>
               <div className="flex flex-col sm:flex-row flex-wrap gap-x-5 gap-y-1.5 text-xs mb-6"
                 style={{ color: 'var(--fg-muted)' }}>
-                <a href="https://github.com/kevinli808" target="_blank" rel="noopener noreferrer"
+                <a data-platform="chip" href="https://github.com/kevinli808" target="_blank" rel="noopener noreferrer"
                   className="flex items-center gap-1.5 underline underline-offset-2"
                   style={{ color: 'var(--fg-muted)' }}>
                   <GitBranch size={11} className="shrink-0" />github.com/kevinli808
                 </a>
-                <a href="https://www.linkedin.com/in/kevinli-kl/" target="_blank" rel="noopener noreferrer"
+                <a data-platform="chip" href="https://www.linkedin.com/in/kevinli-kl/" target="_blank" rel="noopener noreferrer"
                   className="flex items-center gap-1.5 underline underline-offset-2"
                   style={{ color: 'var(--fg-muted)' }}>
                   <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
@@ -468,29 +556,38 @@ export default function App() {
                   </svg>
                   linkedin.com/in/kevinli-kl
                 </a>
-                <span className="hidden sm:flex items-center gap-1.5"><MapPin size={11} className="shrink-0" />Vancouver, BC</span>
+                <span data-platform="chip" className="hidden sm:flex items-center gap-1.5"><MapPin size={11} className="shrink-0" />Vancouver, BC</span>
               </div>
               <div className="flex flex-wrap gap-2">
-                <button onClick={() => btn(copy)}
+                <button data-platform="button" onClick={() => btn(copy)} aria-live="polite"
                   style={{ border: '1px solid var(--fg)', color: 'var(--fg)' }}
-                  className="flex items-center gap-2 px-3 py-1.5 text-xs transition-colors duration-150 hover:opacity-75">
-                  {copied ? <Check size={11} /> : <Copy size={11} />}
-                  {copied ? 'COPIED TO CLIPBOARD' : '[Copy Contact]'}
+                  className="contact-action flex items-center gap-2 px-3 py-1.5 text-xs transition-colors duration-150 hover:opacity-75">
+                  {copyStatus === 'success' ? <Check size={11} /> : <Copy size={11} />}
+                  {copyStatus === 'success' ? 'COPIED TO CLIPBOARD' : copyStatus === 'error' ? '[Copy Failed]' : '[Copy Contact]'}
                 </button>
-                <a href="./resume.pdf" target="_blank" rel="noopener noreferrer"
+                <a data-platform="button" href={`${import.meta.env.BASE_URL}resume.pdf`} download="Kevin-Li_Resume.pdf"
                   onClick={() => audio.click()}
                   style={{ border: '1px solid var(--border)', color: 'var(--fg-muted)' }}
-                  className="flex items-center gap-2 px-3 py-1.5 text-xs hover:opacity-75">
+                  className="contact-action flex items-center gap-2 px-3 py-1.5 text-xs hover:opacity-75">
                   <Download size={11} />[Download PDF]
                 </a>
               </div>
-              <p className="mt-3 text-[10px]" style={{ color: 'var(--fg-dim)' }}>
+              <p data-platform="line" className="mt-3 text-[10px]" style={{ color: 'var(--fg-dim)' }}>
                 Interactive terminal at the bottom · type "help" for commands
               </p>
+              {isHomePage && !reduceGameMotion && (
+                <aside className="mt-0.5 -mb-6 flex min-h-11 items-start gap-x-1.5 text-[10px] text-[var(--fg-muted)]">
+                  <span className="pt-0.5" aria-hidden="true">&gt;</span>
+                  <button ref={gameButton} type="button" onClick={() => btn(gamePlaying ? stopGame : () => setGamePlaying(true))}
+                    aria-label={gamePlaying ? 'Stop game' : 'Start game'}
+                    className="inline-flex min-h-11 min-w-[12ch] shrink-0 cursor-pointer items-start border-0 bg-transparent pt-0.5 text-left hover:text-[var(--fg)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:underline">
+                    {gamePlaying ? './stop-game' : './start-game'}
+                  </button>
+                  <span className="pt-0.5">{gamePlaying ? '(esc)' : '— 5 coins → terminal'}</span>
+                </aside>
+              )}
             </div>
-            <div style={{ color: 'var(--border)' }} className="text-[11px] select-none whitespace-pre font-mono leading-none overflow-hidden">
-              {`+${'─'.repeat(58)}+`}
-            </div>
+            <FrameRule />
           </section>
 
           <Rule />
@@ -508,13 +605,15 @@ export default function App() {
                     'Add raycasting and projectile trajectory calculations to allow players to aim, charge, and accurately release fishing lines.',
                     'Design a Settings menu, a Field Journal—which dynamically tracks species discovery, photos, and catches—and an integrated Shop interface.'
                   ]} />
-                <ProjEntry name="Auto-Score: The Future of Scorekeeping" sub="Computer vision scoreboard"
-                  tech={['C++', 'Python', 'OpenCV', 'ESP32-CAM', 'Arduino']}
-                  bullets={[
-                    'Create a semi-automatic scoreboard, providing a cheaper and more accurate alternative for scorekeeping at lower levels of volleyball.',
-                    'Connect an ESP32-CAM, Arduino, and other commonly found parts to build a scoreboard display and control panel, gaining experience with embedded systems and hardware integration.',
-                    'Utilize OpenCV (Computer Vision) while programming in C++ and Python to recognize and respond to in-game volleyball events.',
-                  ]} />
+                <a href={autoScorePath} className="block no-underline" style={{ color: 'inherit', textDecoration: 'none' }}>
+                  <ProjEntry name="Auto-Score: The Future of Scorekeeping" sub="Computer vision scoreboard"
+                    tech={['C++', 'Python', 'OpenCV', 'ESP32-CAM', 'Arduino']}
+                    bullets={[
+                      'Create a semi-automatic scoreboard, providing a cheaper and more accurate alternative for scorekeeping at lower levels of volleyball.',
+                      'Connect an ESP32-CAM, Arduino, and other commonly found parts to build a scoreboard display and control panel, gaining experience with embedded systems and hardware integration.',
+                      'Utilize OpenCV (Computer Vision) while programming in C++ and Python to recognize and respond to in-game volleyball events.',
+                    ]} />
+                </a>
                 <ProjEntry name="5×5×5 LED Cube" sub="3D spatial display"
                   tech={['C++', 'Arduino', 'Accelerometer', 'Gyroscope', 'Magnetometer']}
                   bullets={[
@@ -538,7 +637,7 @@ export default function App() {
             <Prompt cmd="cat 02_education.txt" />
             <div className="flex items-start gap-3 mb-1">
               <GraduationCap size={14} style={{ color: 'var(--fg-dim)' }} className="mt-0.5 shrink-0" />
-              <div className="flex-1 p-4 transition-all duration-150"
+              <div data-platform="card" className="flex-1 p-4 transition-all duration-150"
                 style={{ border: '1px solid var(--border)' }}
                 onMouseEnter={e => {
                   e.currentTarget.style.borderColor = 'var(--border-strong)'
@@ -549,13 +648,13 @@ export default function App() {
                   e.currentTarget.style.background = ''
                 }}>
                 <div className="flex flex-wrap justify-between items-start gap-x-4 mb-1">
-                  <span className="font-bold text-sm" style={{ color: 'var(--fg)' }}>The University of British Columbia</span>
-                  <span className="text-[11px] shrink-0" style={{ color: 'var(--fg-muted)' }}>Vancouver, BC</span>
+                  <span data-platform="title" className="font-bold text-sm" style={{ color: 'var(--fg)' }}>The University of British Columbia</span>
+                  <span data-platform="line" className="text-[11px] shrink-0" style={{ color: 'var(--fg-muted)' }}>Vancouver, BC</span>
                 </div>
-                <div className="text-xs italic mb-1" style={{ color: 'var(--fg-muted)' }}>
+                <div data-platform="line" className="text-xs italic mb-1" style={{ color: 'var(--fg-muted)' }}>
                   Bachelor of Applied Science (Engineering) in Computer Engineering
                 </div>
-                <div className="text-[11px]" style={{ color: 'var(--fg-dim)' }}>Sept 2025 – Present</div>
+                <div data-platform="date" className="text-[11px]" style={{ color: 'var(--fg-dim)' }}>Sept 2025 – Present</div>
               </div>
             </div>
           </section>
@@ -601,7 +700,7 @@ export default function App() {
                       period: 'May 2026 - Present',
                       bullets: [
                         'Review proposed program and course changes submitted by Faculty Curriculum Committees to provide feedback and ensure policy is followed',
-                        'Chair the Science Subcommittee to collect and prepare feedback for Senate Curriculum Committee meetings, presenting the subcommittee\'s thoughts to the general committee',
+                        'Chair the Science Subcommittee of the Senate Curriculum Committee, coordinating the review of curriculum proposals and presenting recommendations to the general committee',
                       ],
                     },
                     {
@@ -631,24 +730,25 @@ export default function App() {
 
           {/* ── FOOTER ────────────────────────────────────────────────────── */}
           <footer className="text-center text-[11px] space-y-1 pb-2" style={{ color: 'var(--fg-dim)' }}>
-            <div className="select-none">{`+${'─'.repeat(30)}+`}</div>
+            <div data-platform="rule" className="select-none" aria-hidden="true">{`+${'─'.repeat(30)}+`}</div>
             <div>
-              <span style={{ color: 'var(--fg-muted)' }}>kevin@ubc:~ $ </span>
+              <span data-platform="line" style={{ color: 'var(--fg-muted)' }}>kevin@ubc:~ $ </span>
               <span style={{ background: 'var(--cursor-color)' }}
                 className="inline-block w-[7px] h-[12px] cursor-blink align-middle" aria-hidden />
             </div>
-            <div className="tracking-[0.3em] uppercase text-[10px]">EOF</div>
+            <div data-platform="line" className="tracking-[0.3em] uppercase text-[10px]">EOF</div>
           </footer>
+          </>
+        )}
         </main>
 
       {/* ══ FIXED BOTTOM TERMINAL ═══════════════════════════════════════════ */}
       <Terminal
         headerHeight={headerH}
-        theme={theme}
         onTheme={t => { audio.click(); applyTheme(t) }}
         audioPlaying={audio.playing}
         onAudioToggle={() => { audio.click(); audio.togglePlay() }}
-        onMatrixToggle={() => { audio.click(); setMatrixRain(r => !r) }}
+        onGameToggle={isHomePage ? toggleTerminalGame : undefined}
         onKeyClick={audio.click}
       />
     </div>

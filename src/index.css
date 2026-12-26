@@ -13,7 +13,7 @@
   --bg-subtle:     #f8f9fa;
   --fg:            #1a1a1a;
   --fg-muted:      #6b7280;
-  --fg-dim:        #9ca3af;
+  --fg-dim:        #6b7280;
   --border:        #e5e7eb;
   --border-strong: #1a1a1a;
   --tag-border:    #9ca3af;
@@ -22,6 +22,10 @@
   --cursor-color:  #1a1a1a;
   --badge-border:  #e5e7eb;
   --badge-text:    #6b7280;
+  --terminal-bg:   #f8f9fa;
+  --terminal-handle: #d1d5db;
+  --terminal-command: #6b7280;
+  --terminal-output: #374151;
   --err:           #dc2626;
 }
 
@@ -31,7 +35,7 @@
   --bg-subtle:     #161b22;
   --fg:            #e6edf3;
   --fg-muted:      #8b949e;
-  --fg-dim:        #484f58;
+  --fg-dim:        #8b949e;
   --border:        #30363d;
   --border-strong: #e6edf3;
   --tag-border:    #30363d;
@@ -40,6 +44,10 @@
   --cursor-color:  #3fb950;
   --badge-border:  #30363d;
   --badge-text:    #8b949e;
+  --terminal-bg:   #0d1117;
+  --terminal-handle: #30363d;
+  --terminal-command: #c9d1d9;
+  --terminal-output: #e6edf3;
   --err:           #f85149;
 }
 
@@ -55,14 +63,46 @@ html {
   scroll-behavior: smooth;
 }
 
+:root {
+  --fixed-header-height: 80px;
+}
+
+#projects {
+  scroll-margin-top: calc(var(--fixed-header-height) + 20px);
+}
+
 ::-webkit-scrollbar {
   width: 4px;
 }
 ::-webkit-scrollbar-track {
-  background: #fff;
+  background: var(--bg);
 }
 ::-webkit-scrollbar-thumb {
-  background: #000;
+  background: var(--fg-muted);
+}
+
+.terminal-drag-handle { height: 8px; }
+.terminal-native-input { font-size: 11px; }
+
+@media (max-width: 639px), (pointer: coarse) and (max-width: 767px) {
+  .header-control,
+  .contact-action {
+    min-height: 44px;
+  }
+
+  .header-control[title="Toggle key-click sound"],
+  .header-control[title="Toggle theme"] {
+    min-width: 44px;
+  }
+
+  .terminal-drag-handle { height: 44px; }
+  .terminal-native-input { font-size: 16px; }
+}
+
+@media (max-width: 639px) {
+  :root {
+    --fixed-header-height: 132px;
+  }
 }
 
 /* Simple blink animation for the terminal-style text cursor in the header and input row. */
@@ -74,13 +114,9 @@ html {
   animation: blink 1s step-end infinite;
 }
 
-@keyframes scan {
-  0% { transform: translateY(-100%); }
-  100% { transform: translateY(100vh); }
-}
-.scanline {
-  animation: scan 8s linear infinite;
-  pointer-events: none;
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .cursor-blink { animation: none; }
 }
 
 ::selection {

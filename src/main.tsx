@@ -3,9 +3,8 @@
 ;(function () {
   try {
     const stored = localStorage.getItem('kl-theme')
-    const theme = stored === 'light' ? 'light' : 'dark'
-    document.documentElement.classList.remove('dark')
-    if (theme === 'dark') document.documentElement.classList.add('dark')
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+    document.documentElement.classList.toggle('dark', stored === 'dark' || (stored !== 'light' && prefersDark))
   } catch (_) {}
 })()
 
