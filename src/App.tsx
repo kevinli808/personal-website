@@ -201,8 +201,9 @@ function HBtn({ active, onClick, children, title }: {
   )
 }
 
-function ExpEntry({ org, role, period, bullets }: {
+function ExpEntry({ org, role, period, bullets, subEntries }: {
   org: string; role: string; period: string; bullets: string[]
+  subEntries?: { title: string; period: string; bullets: string[] }[]
 }) {
   return (
     <div style={{ borderLeftColor: 'var(--border)' }}
@@ -229,6 +230,26 @@ function ExpEntry({ org, role, period, bullets }: {
           </li>
         ))}
       </ul>
+      {subEntries && (
+        <div className="ml-3 mt-3 space-y-3 border-l pl-3" style={{ borderColor: 'var(--border)' }}>
+          {subEntries.map(entry => (
+            <div key={entry.title}>
+              <div className="flex flex-wrap gap-x-3 justify-between items-start mb-1">
+                <span className="text-xs font-bold" style={{ color: 'var(--fg)' }}>{entry.title}</span>
+                <span className="text-[10px] tabular-nums shrink-0 mt-0.5" style={{ color: 'var(--fg-muted)' }}>{entry.period}</span>
+              </div>
+              <ul className="space-y-0.5">
+                {entry.bullets.map((bullet, i) => (
+                  <li key={i} className="flex gap-2 text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                    <span style={{ color: 'var(--fg-dim)' }} className="select-none shrink-0 mt-px">›</span>
+                    <span>{bullet}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
@@ -343,7 +364,7 @@ export default function App() {
             >
               {/* Always-visible anchor text — keeps the badge width stable */}
               <span style={{ visibility: statusHover ? 'hidden' : 'visible', whiteSpace: 'nowrap' }}>
-                [STATUS: SEEKING OPPORTUNITIES]
+                [STATUS: SEEKING SUMMER 2027 CO-OP]
               </span>
               {/* Hover label, absolutely centred over the badge */}
               <span style={{
@@ -415,7 +436,7 @@ export default function App() {
       >
 
           {/* ── HERO ──────────────────────────────────────────────────────── */}
-          <section>
+          <section id="about">
             <div style={{ color: 'var(--border)' }} className="text-[11px] select-none whitespace-pre font-mono leading-none overflow-hidden">
               {`+${'─'.repeat(58)}+`}
             </div>
@@ -424,8 +445,11 @@ export default function App() {
               <h1 className="text-4xl font-black tracking-tight leading-none mb-2" style={{ color: 'var(--fg)' }}>
                 Kevin Li
               </h1>
-              <p className="text-sm mb-5 leading-snug" style={{ color: 'var(--fg-muted)' }}>
+              <p className="text-sm mb-1 leading-snug" style={{ color: 'var(--fg-muted)' }}>
                 Computer Engineering Student @ The University of British Columbia
+              </p>
+              <p className="text-[11px] italic mb-5 leading-snug" style={{ color: 'var(--fg-dim)' }}>
+                Available for 4, 8, or 12-month co-op beginning May 2027.
               </p>
               <div className="flex flex-col sm:flex-row flex-wrap gap-x-5 gap-y-1.5 text-xs mb-6"
                 style={{ color: 'var(--fg-muted)' }}>
@@ -460,6 +484,9 @@ export default function App() {
                   <Download size={11} />[Download PDF]
                 </a>
               </div>
+              <p className="mt-3 text-[10px]" style={{ color: 'var(--fg-dim)' }}>
+                Interactive terminal at the bottom · type "help" for commands
+              </p>
             </div>
             <div style={{ color: 'var(--border)' }} className="text-[11px] select-none whitespace-pre font-mono leading-none overflow-hidden">
               {`+${'─'.repeat(58)}+`}
@@ -468,9 +495,47 @@ export default function App() {
 
           <Rule />
 
+          {/* ── PROJECTS ──────────────────────────────────────────────────── */}
+          <section id="projects">
+            <Prompt cmd="cat 01_personal_projects.txt" />
+            <div className="flex items-start gap-3">
+              <Folder size={14} style={{ color: 'var(--fg-dim)' }} className="mt-1 shrink-0" />
+              <div className="flex-1">
+                <ProjEntry name="Film ’n Fish" sub="3D fishing game"
+                  tech={['React', 'Vite', 'Three.js']}
+                  bullets={[
+                    'Develop a low-poly fishing game using React and Three.js, implementing orbit camera controls, first and third-person navigation, and a cardinal compass to navigate the 3D environment.',
+                    'Add raycasting and projectile trajectory calculations to allow players to aim, charge, and accurately release fishing lines.',
+                    'Design a Settings menu, a Field Journal—which dynamically tracks species discovery, photos, and catches—and an integrated Shop interface.'
+                  ]} />
+                <ProjEntry name="Auto-Score: The Future of Scorekeeping" sub="Computer vision scoreboard"
+                  tech={['C++', 'Python', 'OpenCV', 'ESP32-CAM', 'Arduino']}
+                  bullets={[
+                    'Create a semi-automatic scoreboard, providing a cheaper and more accurate alternative for scorekeeping at lower levels of volleyball.',
+                    'Connect an ESP32-CAM, Arduino, and other commonly found parts to build a scoreboard display and control panel, gaining experience with embedded systems and hardware integration.',
+                    'Utilize OpenCV (Computer Vision) while programming in C++ and Python to recognize and respond to in-game volleyball events.',
+                  ]} />
+                <ProjEntry name="5×5×5 LED Cube" sub="3D spatial display"
+                  tech={['C++', 'Arduino', 'Accelerometer', 'Gyroscope', 'Magnetometer']}
+                  bullets={[
+                    '3D spatial display device programmed with full 3D positional awareness.',
+                    'Developing an interactive 3D platform game engine taking advantage of physical orientation.',
+                  ]} />
+                <ProjEntry name="Desk Tamagotchi" sub="Interactive desktop toy state machine"
+                  tech={['C++', 'Arduino', '8×8 Dot Matrix', 'Temp/Humidity Sensors']}
+                  bullets={[
+                    'Integrate an 8×8 LED dot matrix and temperature/humidity sensor with an Arduino to develop a Tamagotchi-style interactive toy, strengthening programming and prototyping skills.',
+                    'Develop four interactable states to gain experience in hardware-software interfacing.',
+                  ]} />
+              </div>
+            </div>
+          </section>
+
+          <Rule />
+
           {/* ── EDUCATION ─────────────────────────────────────────────────── */}
           <section id="education">
-            <Prompt cmd="cat 01_education.txt" />
+            <Prompt cmd="cat 02_education.txt" />
             <div className="flex items-start gap-3 mb-1">
               <GraduationCap size={14} style={{ color: 'var(--fg-dim)' }} className="mt-0.5 shrink-0" />
               <div className="flex-1 p-4 transition-all duration-150"
@@ -497,76 +562,67 @@ export default function App() {
 
           <Rule />
 
-          {/* ── EXPERIENCE ────────────────────────────────────────────────── */}
-          <section id="experience">
-            <Prompt cmd="cat 02_research_and_experience.txt" />
+          {/* ── TECHNICAL EXPERIENCE ──────────────────────────────────────── */}
+          <section id="technical-experience">
+            <Prompt cmd="cat 03_technical_experience.txt" />
             <div className="flex items-start gap-3">
               <Briefcase size={14} style={{ color: 'var(--fg-dim)' }} className="mt-1 shrink-0" />
               <div className="flex-1">
-                <ExpEntry org="UBC Sustaingineering" role="Software Developer (Software & Electrical Team)" period="Sept 2025 – Present"
-                  bullets={[
-                    'Work within a team to incorporate a remote monitoring system (RMS) into the Sustainable Mobile Research Testbed (SMRT) Project to collect various data.',
-                    'Create the front-end for the RMS website to allow visualization of sensor data.',
-                  ]} />
-                <ExpEntry org="UBC-V Senate" role="Applied Science Student Senator" period="Apr 2026 – Present"
-                  bullets={[
-                    "Representing 7,000+ undergraduate students on UBC's highest academic governing body.",
-                    "Interfacing with the EUS, Nursing Undergraduate Society (NUS), and Planning Students' Association (PSA).",
-                  ]} />
                 <ExpEntry org="UBC ECE – Dependable Systems Lab" role="Research Intern" period="May 2026 – August 2026"
                   bullets={[
-                    'Implement an end-to-end execution framework to automate connections between custom LLVM passes and static analysis scripts.',
-                    'Refactor shell execution scripts to dynamically pass runtime configuration parameters, eliminating manual build step',
-                    'configurations and establishing consistent output file structures for downstream analysis.'
+                    'Implement an end-to-end execution framework to automate connections between custom LLVM passes and static analysis scripts, gaining hands-on experience with compiler infrastructure.',
+                    'Refactor shell execution scripts to dynamically pass runtime configuration parameters, eliminating manual build step configurations and establishing consistent output file structures for analysis.'
                     ]} />
-                <ExpEntry org="UBC Engineering Undergraduate Society (EUS)" role="Vice-President First Year Council" period="Oct 2025 – Apr 2026"
+                <ExpEntry org="UBC Sustaingineering" role="Software Developer (Software & Electrical Team)" period="Sept 2025 – Present"
                   bullets={[
-                    'Plan EWeek and other special projects/events for over 1200 First Year Engineering Undergraduates.',
-                    'Represent First Year Engineering Undergraduates on the EWeek Committee.',
-                    'Communicate and collaborate with other undergraduate societies to coordinate joint events.'
+                    'Work within a multidisciplinary team to incorporate a remote monitoring system (RMS) into the Sustainable Mobile Research Testbed (SMRT) Project to collect various data.',
+                    'Build the front-end for the RMS website to allow visualization of sensor data, developing software design skills.',
                   ]} />
-                <ExpEntry org="Dept. of National Defence – Vernon Cadet Training Centre" role="Professional Development Staff Cadet" period="Summer 2024"
-                  bullets={[
-                    'Work in a team of 5 Staff Cadets to create recommendations based on observations of how Staff interact, teach and behave around Course Cadets.', 
-                    'Provided instructional support and guidance to Staff Cadets to help improve the quality of teaching.',
-                    'Documented and implemented the general standards on base (Barrack/Bed, Mess Hall, Dress, etc).']} />
               </div>
             </div>
           </section>
 
           <Rule />
 
-          {/* ── PROJECTS ──────────────────────────────────────────────────── */}
-          <section id="projects">
-            <Prompt cmd="cat 03_personal_projects.txt" />
+          {/* ── LEADERSHIP & EXTRACURRICULAR ACTIVITIES ───────────────────── */}
+          <section id="leadership">
+            <Prompt cmd="cat 04_leadership_and_extracurricular_activities.txt" />
             <div className="flex items-start gap-3">
-              <Folder size={14} style={{ color: 'var(--fg-dim)' }} className="mt-1 shrink-0" />
+              <Briefcase size={14} style={{ color: 'var(--fg-dim)' }} className="mt-1 shrink-0" />
               <div className="flex-1">
-                <ProjEntry name="Film ’n Fish" sub="3D fishing game"
-                  tech={['React', 'Vite', 'Three.js']}
+                <ExpEntry org="UBC-V Senate" role="Applied Science Student Senator" period="Apr 2026 – Present"
                   bullets={[
-                    ' Develop a low-poly field-journal fishing game, implementing orbit camera rotation, pitch navigation, third and first person, and a cardinal compass HUD to maintain spatial awareness across 3D environments.',
-                    'Add raycasting and projectile trajectory calculations to allow players to aim, charge, and accurately release fishing lines.',
-                    'Design a Settings menu, Field Journal–that dynamically tracks species discovery, photos, and catches–and an integrated Shop interface.'
+                    'Represent 8,000+ undergraduate students on the UBC Senate, the highest academic body that creates and manages policy for the university.',
+                    'Liaise with the Engineering Undergraduate Society (EUS), Nursing Undergraduate Society (NUS), and Planning Students\' Association (PSA) to bring student perspectives to faculty and university-level discussions.',
+                  ]}
+                  subEntries={[
+                    {
+                      title: 'Curriculum Committee (SCC) - Chair of the Science Subcommittee',
+                      period: 'May 2026 - Present',
+                      bullets: [
+                        'Review proposed program and course changes submitted by Faculty Curriculum Committees to provide feedback and ensure policy is followed',
+                        'Chair the Science Subcommittee to collect and prepare feedback for Senate Curriculum Committee meetings, presenting the subcommittee\'s thoughts to the general committee',
+                      ],
+                    },
+                    {
+                      title: 'Ad Hoc Labour Disruption Preparedness Committee',
+                      period: 'Oct 2026',
+                      bullets: [
+                        'Committee formed in response to the Canadian Union of Public Employees (CUPE) local 2278--representing UBC Vancouver teaching assistants, tutors, markers, invigilators and academic assistants--voting in favour of taking strike action.',
+                        'Elected as the Undergraduate Senator on the committee to ensure undergraduate concerns are heard.',
+                      ],
+                    },
                   ]} />
-                <ProjEntry name="Auto-Score: The Future of Scorekeeping" sub="Computer vision scoreboard"
-                  tech={['C++', 'Python', 'OpenCV', 'ESP32-CAM', 'Arduino']}
+                <ExpEntry org="UBC Engineering Undergraduate Society (EUS)" role="Vice-President First Year Council" period="Oct 2025 – Apr 2026"
                   bullets={[
-                    'Semi-automatic scoreboard for lower-level volleyball scorekeeping.',
-                    'Utilizes OpenCV computer vision on an ESP32-CAM module to recognize and react to live in-game events.',
+                    'Represent 1,200+ First Year Engineering Undergraduates on the EWeek Committee, advocating for first-year interests in the planning and coordination of the EUS\'s largest annual event.',
+                    'Communicate and collaborate with other undergraduate societies\' first year councils to coordinate joint events.'
                   ]} />
-                <ProjEntry name="5×5×5 LED Cube" sub="3D spatial display"
-                  tech={['C++', 'Arduino', 'Accelerometer', 'Gyroscope', 'Magnetometer']}
+                <ExpEntry org="Dept. of National Defence – Vernon Cadet Training Centre" role="Professional Development Staff Cadet" period="Summer 2024"
                   bullets={[
-                    '3D spatial display device programmed with full 3D positional awareness.',
-                    'Developing an interactive 3D platform game engine taking advantage of physical orientation.',
-                  ]} />
-                <ProjEntry name="Desk Tamagotchi" sub="Interactive desktop toy state machine"
-                  tech={['C++', 'Arduino', '8×8 Dot Matrix', 'Temp/Humidity Sensors']}
-                  bullets={[
-                    'Interactive desktop toy featuring 4 distinct active states.',
-                    'Modes: Firework animation, gravity simulator, driving game, and Tamagotchi pet mode.',
-                  ]} />
+                    'Work in a team of 5 Staff Cadets to create recommendations based on observations of how Staff interact, teach and behave around Course Cadets.', 
+                    'Provided instructional support and guidance to Staff Cadets to help improve the quality of teaching.',
+                    'Documented and implemented the general standards on base (Barrack/Bed, Mess Hall, Dress, etc).']} />
               </div>
             </div>
           </section>

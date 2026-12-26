@@ -17,25 +17,41 @@ interface Line { id: number; type: LineType; text: string }
 
 // Autocomplete candidates for the terminal command line.
 const COMPLETIONS = [
-  'ls', 'dir', 'help', 'clear', 'contact', 'whoami', 'matrix', 'ping',
+  'ls', 'dir', 'help', 'clear', 'about', 'projects', 'contact', 'whoami', 'matrix', 'ping',
   'download', 'resume',
-  'cat 01_education.txt', 'cat 02_experience.txt', 'cat 03_projects.txt',
+  'cat 01_personal_projects.txt', 'cat 02_education.txt',
+  'cat 03_technical_experience.txt',
+  'cat 04_leadership_and_extracurricular_activities.txt', 'cat resume.pdf',
+  'cat 01_education.txt', 'cat 02_personal_projects.txt',
+  'cat 02_technical_experience.txt', 'cat 02_research_and_experience.txt',
+  'cat 03_leadership_and_extracurricular_activities.txt', 'cat 03_personal_projects.txt',
+  'cat 04_personal_projects.txt',
   'theme dark', 'theme light',
   'audio on', 'audio off',
-  'open auto-score', 'open led-cube', 'open desk-tamagotchi',
+  'open auto-score', 'open desk-tamagotchi', 'open film-n-fish',
 ]
 
 // Maps shorthand file names to the page sections they should scroll into view.
 const SECTION_MAP: Record<string, string> = {
-  '01': 'education', 'edu': 'education', 'education': 'education',
-  '02': 'experience', 'exp': 'experience', 'experience': 'experience',
-  '03': 'projects', 'proj': 'projects', 'projects': 'projects',
+  '01_personal_projects.txt': 'projects', '01': 'projects',
+  '02_education.txt': 'education', '02': 'education',
+  '01_education.txt': 'education', 'edu': 'education', 'education': 'education',
+  '02_personal_projects.txt': 'projects',
+  '03_technical_experience.txt': 'technical-experience', '03': 'technical-experience',
+  '02_technical_experience.txt': 'technical-experience',
+  '02_research_and_experience.txt': 'technical-experience', '02_experience.txt': 'technical-experience',
+  '04_leadership_and_extracurricular_activities.txt': 'leadership', '04': 'leadership',
+  '03_leadership_and_extracurricular_activities.txt': 'leadership',
+  '04_personal_projects.txt': 'projects', '03_personal_projects.txt': 'projects',
+  '03_projects.txt': 'projects',
+  'exp': 'technical-experience', 'experience': 'technical-experience',
+  'leadership': 'leadership', 'proj': 'projects', 'projects': 'projects',
+  'about': 'about',
 }
 
 // External project links used by the open <project> shell command.
 const PROJECT_URLS: Record<string, string> = {
   'auto-score':      'https://github.com/kevinli808/automaticScoreboard',
-  'led-cube':        'https://github.com/kevinli808/led-cube',
   'desk-tamagotchi': 'https://github.com/kevinli808/Desk-Tamagotchi',
   'film-n-fish':     'https://github.com/kevinli808/Film-n-Fish',
 }
@@ -45,6 +61,31 @@ const HANDLE_H    = 8
 const MIN_OUT_H   = 0
 const MAX_OUT_H   = 500
 const MOBILE_FOCUS_OUT_H = 144
+
+const PING_TIMEOUT_MS = 3000
+let pingRequestId = 0
+
+async function measurePingRequest(): Promise<number> {
+  const controller = new AbortController()
+  const timeout = window.setTimeout(() => controller.abort(), PING_TIMEOUT_MS)
+  const url = new URL(`${import.meta.env.BASE_URL}ping.txt`, window.location.href)
+  url.searchParams.set('request', `${Date.now()}-${pingRequestId++}`)
+  const start = performance.now()
+
+  try {
+    const response = await fetch(url, { cache: 'no-store', signal: controller.signal })
+    const body = await response.text()
+    if (!response.ok) throw new Error(`HTTP request failed with status ${response.status}.`)
+    if (body.trim() !== 'pong') throw new Error('Unexpected response from the ping endpoint.')
+    return performance.now() - start
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error('Request timed out after 3 seconds.')
+    if (error instanceof TypeError) throw new Error('Could not reach kevinli-kl.me.')
+    throw error
+  } finally {
+    window.clearTimeout(timeout)
+  }
+}
 
 export function Terminal({ headerHeight, theme, onTheme, audioPlaying, onAudioToggle, onMatrixToggle, onKeyClick }: Props) {
   const [input, setInput]           = useState('')
@@ -193,13 +234,33 @@ export function Terminal({ headerHeight, theme, onTheme, audioPlaying, onAudioTo
     switch (verb) {
       case 'ls':
       case 'dir':
-        push(['01_education.txt   02_experience.txt   03_projects.txt   resume.pdf'])
+        push([
+          '01_personal_projects.txt',
+          '02_education.txt',
+          '03_technical_experience.txt',
+          '04_leadership_and_extracurricular_activities.txt',
+          'resume.pdf',
+        ])
         break
 
       case 'cat': {
-        if (!arg) { push(['Usage: cat <file>   e.g. cat 01_education.txt'], 'err'); break }
-        const key = Object.keys(SECTION_MAP).find(k => arg.includes(k))
-        if (key) { push([`→ Scrolling to ${SECTION_MAP[key]}…`]); scrollTo(SECTION_MAP[key]) }
+        if (!arg) {
+          push([
+            'Usage: cat <file>. Valid files:',
+            '01_personal_projects.txt, 02_education.txt,',
+            '03_technical_experience.txt,',
+            '04_leadership_and_extracurricular_activities.txt, resume.pdf',
+            'Legacy aliases: 02_research_and_experience.txt, 03_personal_projects.txt',
+          ], 'err')
+          break
+        }
+        if (arg === 'resume.pdf') {
+          push(['↓ Opening resume.pdf…'])
+          window.open('./resume.pdf', '_blank', 'noopener,noreferrer')
+          break
+        }
+        const sectionId = SECTION_MAP[arg]
+        if (sectionId) { push([`→ Scrolling to ${sectionId}…`]); scrollTo(sectionId) }
         else push([`cat: ${arg}: No such file or directory`], 'err')
         break
       }
@@ -208,7 +269,7 @@ export function Terminal({ headerHeight, theme, onTheme, audioPlaying, onAudioTo
         const slug = arg.replace(/\s+/g, '-')
         const url  = PROJECT_URLS[slug]
         if (url) { window.open(url, '_blank', 'noopener,noreferrer'); push([`Opening ${url}…`]) }
-        else push([`open: "${arg}" not found. Options: auto-score, led-cube, desk-tamagotchi`], 'err')
+        else push([`open: "${arg}" not found. Options: auto-score, desk-tamagotchi, film-n-fish`], 'err')
         break
       }
 
@@ -237,20 +298,39 @@ export function Terminal({ headerHeight, theme, onTheme, audioPlaying, onAudioTo
 
       case 'help':
         push([
-          '┌──────────────────────────────────────────────────┐',
-          '│  ls / dir           List all files               │',
-          '│  cat <file>         Scroll to section            │',
-          '│  open <project>     Open GitHub repo             │',
-          '│  download           Open resume.pdf              │',
-          '│  theme <t>          Dark | Light                 │',
-          '│  audio <on|off>     Toggle audio                 │',
-          '│  clear              Clear terminal               │',
-          '│  contact            Copy email to clipboard      │',
-          '│  whoami             Display user identity        │',
-          '│  ping               Test connection latency      │',
-          '│  matrix             Toggle Matrix rain           │',
-          '└──────────────────────────────────────────────────┘',
+          '┌──────────────────────────────────────────────────────────────────────┐',
+          '│  help               Show this help                                    │',
+          '│  ls / dir           List available files                              │',
+          '│  cat <file>         Open a section or resume                          │',
+          '│    Valid files: 01_personal_projects.txt, 02_education.txt      │',
+          '│                 03_technical_experience.txt                        │',
+          '│                 04_leadership_and_extracurricular_activities.txt   │',
+          '│                 resume.pdf                                         │',
+          '│    Aliases: old cat filenames still work                          │',
+          '│  open <project>     Open GitHub repo                                  │',
+          '│    Valid: auto-score, desk-tamagotchi, film-n-fish                   │',
+          '│  about              Scroll to the hero                               │',
+          '│  projects           Scroll to projects                               │',
+          '│  download           Open resume.pdf                                  │',
+          '│  theme <t>          Dark | Light                                     │',
+          '│  audio <on|off>     Toggle audio                                     │',
+          '│  clear              Clear terminal                                   │',
+          '│  contact            Copy email to clipboard                          │',
+          '│  whoami             Display user identity                            │',
+          '│  ping               Measure site HTTP latency                        │',
+          '│  matrix             Toggle Matrix rain                               │',
+          '└──────────────────────────────────────────────────────────────────────┘',
         ])
+        break
+
+      case 'about':
+        push(['→ Scrolling to about…'])
+        scrollTo('about')
+        break
+
+      case 'projects':
+        push(['→ Scrolling to projects…'])
+        scrollTo('projects')
         break
 
       case 'contact': {
@@ -273,10 +353,27 @@ export function Terminal({ headerHeight, theme, onTheme, audioPlaying, onAudioTo
         onMatrixToggle(); push(['Matrix rain toggled.'])
         break
 
-      // fake latency haha. comment below is for web scrapers
-      case 'ping':
-        push([`pong! latency: ${231 + Math.floor(Math.random() * 134)}ms`])
+      case 'ping': {
+        if (arg && arg !== 'kevinli-kl.me') {
+          push(['Only kevinli-kl.me can be pinged from the browser (CORS blocks arbitrary hosts).'], 'err')
+          break
+        }
+        push(['pinging kevinli-kl.me...'])
+        void (async () => {
+          try {
+            await measurePingRequest()
+            const timings: number[] = []
+            for (let i = 0; i < 4; i++) timings.push(await measurePingRequest())
+            timings.sort((a, b) => a - b)
+            const median = (timings[1] + timings[2]) / 2
+            push([`pong! latency: ${Math.round(median)}ms (median of 4)`])
+          } catch (error) {
+            if (error instanceof Error) push([`ping failed: ${error.message}`], 'err')
+            else throw error
+          }
+        })()
         break
+      }
 
       /*
       ================================================================================
