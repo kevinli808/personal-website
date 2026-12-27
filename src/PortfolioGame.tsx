@@ -17,13 +17,7 @@ const clamp = (n: number, lo: number, hi: number) => Math.min(Math.max(n, lo), h
 const approach = (n: number, target: number, step: number) =>
   n + clamp(target - n, -step, step)
 
-const AREAS = [
-  ['about', 'Hero'],
-  ['projects', 'Projects'],
-  ['education', 'Education'],
-  ['technical-experience', 'Experience'],
-  ['leadership', 'Leadership'],
-] as const
+const AREAS = ['about', 'projects', 'education', 'technical-experience', 'leadership'] as const
 
 const KEYS = {
   arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right',
@@ -35,7 +29,7 @@ const keyToken = (e: KeyboardEvent) => e.code
 type Action = typeof KEYS[keyof typeof KEYS]
 type Platform = { key: string; el: HTMLElement; left: number; right: number; y: number; bottom: number; kind: string }
 type Pickup = { x: number; y: number; area: string }
-const EMPTY = { coins: 0, checkpoint: 'Hero', won: false, finalMs: null as number | null, newBest: false }
+const EMPTY = { coins: 0, won: false, finalMs: null as number | null, newBest: false }
 const EDITABLE = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])'
 const TOUCH = [
   ['left', '◀', 'Move left'], ['right', '▶', 'Move right'],
@@ -224,7 +218,7 @@ export default function PortfolioGame({ onStop }: { onStop: () => void }) {
             : []
         })
       }).sort((a, b) => a.y - b.y)
-      pickups = AREAS.flatMap(([id]) => {
+      pickups = AREAS.flatMap(id => {
         const area = platforms.filter(p => p.el.closest('section')?.id === id)
         const start = area.find(p => p.kind === (id === 'about' ? 'spawn' : 'checkpoint'))
         const islands = coinAnchors.filter(p => p.el.closest('section')?.id === id)
@@ -282,8 +276,6 @@ export default function PortfolioGame({ onStop }: { onStop: () => void }) {
     function checkpoint(p: Platform) {
       if (p.kind !== 'checkpoint') return
       visited.add(p.el)
-      const label = AREAS.find(([id]) => id === p.el.closest('section')?.id)?.[1]
-      if (label && label !== score.checkpoint) report({ checkpoint: label })
     }
 
     function press(action: Action, token: string, pressed: boolean) {
@@ -570,11 +562,17 @@ export default function PortfolioGame({ onStop }: { onStop: () => void }) {
               </button>
             ))}
           </div>
-          <output aria-live="polite" aria-atomic="true"
-            aria-label={`${hud.coins} of 5 coins collected. Checkpoint: ${hud.checkpoint}${hud.finalMs === null ? '' : `. GG — ${formatTime(hud.finalMs)}${hud.newBest ? ', new best!' : ''}`}`}>
-            <span aria-hidden="true" className="text-[#b9770c] dark:text-[#f7bf37]">●</span> {hud.coins}/{AREAS.length}
-            {' · '}{hud.checkpoint}{hud.finalMs !== null && <span className="tabular-nums">{` · GG — ${formatTime(hud.finalMs)}${hud.newBest ? ' · new best!' : ''}`}</span>}
-          </output>
+          <div className="flex items-center gap-2">
+            <output aria-live="polite" aria-atomic="true"
+              aria-label={`${hud.coins} of ${AREAS.length} coins collected${hud.finalMs === null ? '' : `. GG — ${formatTime(hud.finalMs)}${hud.newBest ? ', new best!' : ''}`}`}>
+              <span aria-hidden="true" className="text-[#b9770c] dark:text-[#f7bf37]">●</span> {hud.coins}/{AREAS.length}
+              {hud.finalMs !== null && <span className="tabular-nums">{` · GG — ${formatTime(hud.finalMs)}${hud.newBest ? ' · new best!' : ''}`}</span>}
+            </output>
+            <button type="button" aria-label="Exit platformer (Esc)" onClick={onStop}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center border border-[var(--border)] px-2 [@media(pointer:fine)]:hidden focus-visible:outline-2 focus-visible:outline-offset-2">
+              ESC
+            </button>
+          </div>
           <div className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
             <span>time <span ref={timeRef}>0:00.0</span></span>
             {bestTime !== null && <span>· best {formatTime(bestTime)}</span>}
