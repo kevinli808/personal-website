@@ -124,6 +124,18 @@
 }
 .auto-score-page .project-photo .photo-frame { aspect-ratio: 16 / 9; }
 .auto-score-page .media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.auto-score-page .project-image-trigger {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  text-align: inherit;
+}
+.auto-score-page .project-image-trigger:focus-visible { outline: 2px solid var(--fg); outline-offset: -3px; }
 .auto-score-page .media figcaption {
   display: flex;
   flex-wrap: wrap;
@@ -264,6 +276,55 @@
 .auto-score-page .resource-links a:hover { background: var(--hover-bg); text-decoration: underline; }
 .auto-score-page .end-link { margin-top: 16px; }
 
+@media (pointer: fine) {
+  .auto-score-page .project-image-trigger { cursor: zoom-in; }
+}
+
+.project-lightbox-backdrop {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 40px;
+  background: rgb(0 0 0 / 82%);
+}
+.project-lightbox-dialog {
+  position: relative;
+  display: grid;
+  width: fit-content;
+  max-width: calc(100vw - 80px);
+  max-height: 100%;
+  place-items: center;
+  outline: none;
+}
+.project-lightbox-dialog img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: calc(100vh - 80px);
+  object-fit: contain;
+}
+.project-lightbox-close {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+.project-lightbox-close:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
+
 @media (max-width: 700px) {
   .auto-score-page .signal-flow { grid-template-columns: 1fr; gap: 12px; }
   .auto-score-page .signal-flow li { min-height: 44px; }
@@ -278,4 +339,10 @@
 
 @media (max-width: 639px) {
   .auto-score-page .build-gallery { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 600px) {
+  .project-lightbox-backdrop { padding: 16px; }
+  .project-lightbox-dialog { max-width: calc(100vw - 32px); }
+  .project-lightbox-dialog img { max-height: calc(100vh - 32px); }
 }

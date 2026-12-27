@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { Terminal as TermIcon } from 'lucide-react'
+import ProjectImage from './ProjectImage'
 import gameplayImage from './assets/film-n-fish-gameplay.png'
 import journalImage from './assets/film-n-fish-journal.png'
 import shopImage from './assets/film-n-fish-shop.png'
@@ -61,7 +62,7 @@ export default function FilmNFishPage() {
 
       <figure className="project-photo media">
         <div className="photo-frame">
-          <img src={gameplayImage} width="1325" height="745" alt="Daylight view of Alpine Pond, with the low-poly forest, tent, fishing dock, and player at the water." fetchPriority="high" />
+          <ProjectImage src={gameplayImage} width={1325} height={745} alt="Daylight view of Alpine Pond, with the low-poly forest, tent, fishing dock, and player at the water." fetchPriority="high" />
         </div>
         <figcaption><span className="figure-index">[01]</span> A quiet afternoon at Alpine Pond</figcaption>
       </figure>
@@ -69,8 +70,8 @@ export default function FilmNFishPage() {
       <section className="command" aria-labelledby="overview">
         <SectionPrompt id="overview" command="cat overview.txt" />
         <div className="command-body">
-          <p className="lead">Film ’n Fish is a low-poly fishing game I built for the browser. I cast a line, wait for a bite, and then play a short reel-in timing game. Catches become polaroids in a field journal, and coins can be spent in the pond shop.</p>
-          <p>The pond changes through the day and night. I can fish, explore the shoreline, collect catches in the journal, or take a break at the tent and skip ahead to another time of day.</p>
+          <p className="lead">Film ’n Fish is a low-poly fishing game for the browser that I built. Players cast a line, wait for a bite, and play a short reel-in timing game; catches become polaroids in a field journal, and coins buy items at the pond shop.</p>
+          <p>The pond cycles through day and night, and players can fish, explore the shoreline, review catches, or sleep at the tent to skip ahead.</p>
         </div>
       </section>
 
@@ -78,11 +79,10 @@ export default function FilmNFishPage() {
         <SectionPrompt id="gameplay-and-systems" command="cat gameplay_and_systems.txt" />
         <div className="command-body">
           <ul className="entries">
-            <li><strong>Camera and navigation.</strong> I move around the pond using orbit, first-person, or third-person camera views; a compass shows my heading.</li>
-            <li><strong>Cast targeting and reeling.</strong> I use raycasting to target the water and a trajectory preview to aim and charge a cast. After a bite, I play a timing minigame to reel in the fish; the six species have different rarity levels.</li>
-            <li><strong>Journal and collection.</strong> I turn each catch into a canvas-drawn polaroid showing its species and size. I can add stickers to photos and browse the species collection.</li>
-            <li><strong>Shop, settings, and time.</strong> I spend coins on fishing items, adjust graphics, audio, and gameplay settings, and sleep at the tent to skip time.</li>
-            <li><strong>Persistence and audio.</strong> I save progress in localStorage and use procedural Web Audio for sound effects and ambience; there are no audio files.</li>
+            <li><strong>Camera and navigation.</strong> Orbit, first-person, and third-person views support pond navigation, while a compass indicates heading.</li>
+            <li><strong>Cast targeting and reeling.</strong> Raycasting targets the water and a trajectory preview supports cast aim and charge; after a bite, players complete a timing minigame to reel in fish, with six species of different rarity.</li>
+            <li><strong>Journal and collection.</strong> Canvas-drawn polaroids show each catch's species and size; stickers customize photos, and the journal tracks the species collection.</li>
+            <li><strong>Shop, settings, and persistence.</strong> Coins buy fishing items, settings cover graphics, audio, and gameplay, and localStorage saves progress; procedural Web Audio provides sound effects and ambience without audio files.</li>
           </ul>
         </div>
       </section>
@@ -90,19 +90,19 @@ export default function FilmNFishPage() {
       <section className="command" aria-labelledby="implementation">
         <SectionPrompt id="implementation" command="cat implementation.txt" />
         <div className="command-body">
-          <p>I use React for the menus and game state and Three.js to render the pond. I generate the scene geometry in code rather than loading model or texture assets. I tie the lighting to the time of day, and the compass reflects the camera direction.</p>
-          <p>I draw the dock-sign texture and each catch photo on a canvas, then save each photo with the journal entry.</p>
+          <p>React manages menus and game state, while Three.js renders the pond; I generate scene geometry in code rather than loading model or texture assets.</p>
+          <p>Day/night lighting follows the time cycle, the compass reflects camera direction, and canvas drawing creates the dock-sign texture and catch photos saved with journal entries.</p>
           <div className="build-gallery">
             <figure className="media">
-              <div className="photo-frame"><img src={journalImage} width="1325" height="745" alt="Field Journal showing the species collection and album tabs beside the pond." loading="lazy" /></div>
+              <div className="photo-frame"><ProjectImage src={journalImage} width={1325} height={745} alt="Field Journal showing the species collection and album tabs beside the pond." loading="lazy" /></div>
               <figcaption><span className="figure-index">[02]</span> Field journal and species collection</figcaption>
             </figure>
             <figure className="media">
-              <div className="photo-frame"><img src={shopImage} width="1325" height="745" alt="Pond Shop listing fishing items and their coin prices." loading="lazy" /></div>
+              <div className="photo-frame"><ProjectImage src={shopImage} width={1325} height={745} alt="Pond Shop listing fishing items and their coin prices." loading="lazy" /></div>
               <figcaption><span className="figure-index">[03]</span> Items available at the pond shop</figcaption>
             </figure>
             <figure className="media">
-              <div className="photo-frame"><img src={settingsImage} width="1325" height="745" alt="Options menu with graphics settings for resolution, quality, shadows, antialiasing, and view distance." loading="lazy" /></div>
+              <div className="photo-frame"><ProjectImage src={settingsImage} width={1325} height={745} alt="Options menu with graphics settings for resolution, quality, shadows, antialiasing, and view distance." loading="lazy" /></div>
               <figcaption><span className="figure-index">[04]</span> Graphics settings and rendering controls</figcaption>
             </figure>
           </div>
@@ -115,19 +115,19 @@ export default function FilmNFishPage() {
           <ul className="entries challenges">
             <li>
               <h3>Cast targeting</h3>
-              <p>The cast target and trajectory preview need to agree for the line to land where I aimed. I use raycasting to target the water; in first-person mode, the crosshair is the target.</p>
+              <p>The cast target and trajectory preview must agree for the line to land where players aim; raycasting targets the water, and the crosshair sets the target in first-person mode.</p>
             </li>
             <li>
               <h3>Reel timing</h3>
-              <p>Keeping a drifting meter inside a moving zone is the reeling challenge. I vary the difficulty by narrowing the zone for rarer fish; the Bigger Net widens it.</p>
+              <p>Reeling requires keeping a drifting meter inside a moving zone; the zone narrows for rarer fish and widens with the Bigger Net.</p>
             </li>
             <li>
               <h3>Persistent game state</h3>
-              <p>I save the journal, settings, and coins in localStorage so catches and related progress remain available after a reload.</p>
+              <p>Without persistence, reloads would lose the journal, settings, and coins; localStorage keeps that progress available.</p>
             </li>
             <li>
               <h3>Rendering options</h3>
-              <p>View distance, shadows, and antialiasing affect rendering cost. I expose them as graphics settings so players can adjust those costs.</p>
+              <p>View distance, shadows, and antialiasing affect rendering cost; graphics settings let players adjust those costs.</p>
             </li>
           </ul>
         </div>
@@ -137,8 +137,8 @@ export default function FilmNFishPage() {
         <SectionPrompt id="future-work" command="cat future_work.txt" />
         <div className="command-body">
           <ul className="entries">
-            <li>I could add more fish species to the journal.</li>
-            <li>I could design touch controls; the current experience is built around a keyboard and mouse.</li>
+            <li>More fish species in the journal.</li>
+            <li>Touch controls; the current experience is designed for keyboard and mouse.</li>
           </ul>
         </div>
       </section>
