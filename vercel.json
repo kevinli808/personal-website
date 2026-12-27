@@ -7,6 +7,14 @@
     {
       "source": "/projects/auto-score/",
       "destination": "/index.html"
+    },
+    {
+      "source": "/projects/film-n-fish",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/projects/film-n-fish/",
+      "destination": "/index.html"
     }
   ]
 }

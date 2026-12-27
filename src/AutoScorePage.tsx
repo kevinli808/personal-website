@@ -95,28 +95,28 @@ export default function AutoScorePage() {
           <span className="prompt-command">cat overview.txt</span>
         </h2>
         <div className="command-body">
-          <p className="lead">Auto-Score is a semi-automatic scoreboard that aims to provide an affordable and accurate alternative to scorekeeping for lower levels of volleyball.</p>
-          <p>Scoreboards inform audiences and help referees until they display the wrong information. At lower levels, undertrained or distracted scorekeepers can interrupt play with scoring errors. Built with commonly found parts and programmed in C++ and Python, Auto-Score detects points, responds to in-game events, and displays everything a standard scoreboard does without a dedicated scorekeeper.</p>
+          <p className="lead">I built Auto-Score as a semi-automatic scoreboard intended to provide a more affordable and accurate scorekeeping option for lower-level volleyball.</p>
+          <p>I use a camera and computer vision to detect the referee's signals, then send point decisions to the scoreboard. The display shows the timer, home and guest scores, period, and sets won without requiring a dedicated scorekeeper.</p>
         </div>
       </section>
 
-      <section className="command" aria-labelledby="why">
-        <h2 id="why" className="section-prompt">
+      <section className="command" aria-labelledby="problem">
+        <h2 id="problem" className="section-prompt">
           <TermIcon size={13} className="shrink-0" aria-hidden />
           <span className="prompt-dollar" aria-hidden="true">$</span>
-          <span className="prompt-command">cat why.txt</span>
+          <span className="prompt-command">cat problem.txt</span>
         </h2>
         <div className="command-body">
-          <p>I got the idea during a volleyball game at my school. I was a scorekeeper myself, and I watched other students get bored and distracted mid-game. Student scorekeepers get paid $0–20 per game or earn volunteer hours, and a game lasts about 90 minutes.</p>
-          <p>A scoring mistake can pause play for 1–5 minutes. That gives players an unfair chance to regroup and strategize, and it makes lower-level volleyball feel slow. I wanted to make sure students didn't lose interest in the sport because of scorekeeping errors.</p>
+          <p>At lower levels, student scorekeepers may be undertrained or distracted. An incorrect score can confuse people following the match and pause play for 1–5 minutes, giving players time to regroup and strategize.</p>
+          <p>Student scorekeepers may be paid $0–20 per game or earn volunteer hours, and a game lasts about 90 minutes. I built Auto-Score to reduce these errors and interruptions without requiring a dedicated scorekeeper.</p>
         </div>
       </section>
 
-      <section className="command" aria-labelledby="how">
-        <h2 id="how" className="section-prompt">
+      <section className="command" aria-labelledby="system-design">
+        <h2 id="system-design" className="section-prompt">
           <TermIcon size={13} className="shrink-0" aria-hidden />
           <span className="prompt-dollar" aria-hidden="true">$</span>
-          <span className="prompt-command">cat how_it_works.txt</span>
+          <span className="prompt-command">cat system_design.txt</span>
         </h2>
         <div className="command-body">
           <div className="flow-panel">
@@ -131,32 +131,32 @@ export default function AutoScorePage() {
             </ol>
           </div>
           <ul className="entries">
-            <li><strong>Capture.</strong> A C++ web server on the ESP32-CAM livestreams the referee over Wi-Fi.</li>
-            <li><strong>Track.</strong> The referee wears a purple or bright orange glove so skin tones don't trigger detection. A Python colour picker calibrates the glove's HSV values. The Python/OpenCV program isolates the glove, finds its centre, and checks preset zones to decide which side scored. The referee keeps their usual hand gestures.</li>
-            <li><strong>Display.</strong> Point decisions travel over serial to an Arduino UNO. Its C++ firmware drives six displays for the timer, home and guest scores, period, and sets won, plus a buzzer. It also reads three physical buttons.</li>
+            <li><strong>Capture.</strong> I use a C++ web server on the ESP32-CAM to stream the referee over Wi-Fi.</li>
+            <li><strong>Tracking.</strong> I use a purple or bright orange glove to distinguish the referee's hand from skin tones. I calibrate its HSV values with a Python colour picker; Python/OpenCV isolates the glove, finds its centre, and checks preset zones to identify the scoring side while preserving the referee's usual gestures.</li>
+            <li><strong>Display.</strong> I send point decisions over serial to an Arduino UNO. Its C++ firmware drives six displays for the timer, home and guest scores, period, and sets won, plus a buzzer, and reads three physical buttons.</li>
           </ul>
           <h3>Physical controls</h3>
           <ul className="entries">
-            <li><strong>Timeout.</strong> The net posts hide the referee's “T” gesture, so a button starts a one-minute countdown.</li>
-            <li><strong>Undo.</strong> A button lets the referee correct a scoring mistake.</li>
-            <li><strong>First serve.</strong> From behind, a point signal and a serve-clearance gesture look the same. The referee presses this button before the first serve of a set. A 13-second lockout after each point prevents the same ambiguity during play.</li>
+            <li><strong>Timeout.</strong> Net posts hide the referee's “T” gesture, so I added a button for the one-minute countdown.</li>
+            <li><strong>Undo.</strong> I added a button for correcting a scoring mistake.</li>
+            <li><strong>First serve.</strong> From behind, the first-serve gesture can look like a point signal. I added a button to mark the first serve of each set; a 13-second lockout after each point prevents the same ambiguity during play.</li>
           </ul>
           <h3>Match logic</h3>
-          <p>The firmware handles set wins at 25+ with a two-point lead, a three-minute between-set countdown, a 60-second timeout countdown, and best-of-three or best-of-five match endings.</p>
+          <p>I programmed set wins at 25 or more with a two-point lead, a three-minute between-set countdown, a 60-second timeout countdown, and best-of-three or best-of-five match endings.</p>
         </div>
       </section>
 
-      <section className="command" aria-labelledby="build">
-        <h2 id="build" className="section-prompt">
+      <section className="command" aria-labelledby="implementation">
+        <h2 id="implementation" className="section-prompt">
           <TermIcon size={13} className="shrink-0" aria-hidden />
           <span className="prompt-dollar" aria-hidden="true">$</span>
-          <span className="prompt-command">cat build.txt</span>
+          <span className="prompt-command">cat implementation.txt</span>
         </h2>
         <div className="command-body">
-          <p>I used an ESP32-CAM, an Arduino UNO R3, five TM1637 displays and a single seven-segment display, an active buzzer, three buttons, a breadboard, and jumper wires. The scoreboard sits in a handmade orange housing.</p>
+          <p>I built the prototype with an ESP32-CAM, an Arduino UNO R3, five TM1637 displays, one seven-segment display, an active buzzer, three buttons, a breadboard, and jumper wires, then housed the scoreboard in a handmade orange enclosure.</p>
           <ul className="entries">
-            <li><strong>C++:</strong> ESP32-CAM livestream and scoreboard control.</li>
-            <li><strong>Python:</strong> Colour picker and the main OpenCV detection program.</li>
+            <li><strong>C++:</strong> I wrote the ESP32-CAM web server and Arduino UNO scoreboard firmware.</li>
+            <li><strong>Python:</strong> I used Python for glove colour calibration and OpenCV detection.</li>
           </ul>
           <div className="build-gallery">
             <figure className="media">
@@ -188,28 +188,28 @@ export default function AutoScorePage() {
         </div>
       </section>
 
-      <section className="command" aria-labelledby="next">
-        <h2 id="next" className="section-prompt">
+      <section className="command" aria-labelledby="future-work">
+        <h2 id="future-work" className="section-prompt">
           <TermIcon size={13} className="shrink-0" aria-hidden />
           <span className="prompt-dollar" aria-hidden="true">$</span>
-          <span className="prompt-command">cat whats_next.txt</span>
+          <span className="prompt-command">cat future_work.txt</span>
         </h2>
         <div className="command-body">
           <ul className="entries">
-            <li>Adapt Auto-Score to other sports.</li>
-            <li>Make a permanent installation mounted to the ceiling, wall, or floor.</li>
-            <li>Use machine learning to remove manual glove calibration.</li>
-            <li>Build a full-size scoreboard.</li>
+            <li>I could adapt Auto-Score to other sports.</li>
+            <li>I could test a permanent ceiling, wall, or floor mount.</li>
+            <li>I could evaluate machine learning as an alternative to manual glove calibration.</li>
+            <li>I could build a full-size scoreboard.</li>
           </ul>
-          <blockquote>“perhaps one day, Auto-Score will find its way into the ceilings of high school gyms and the walls of local volleyball courts.”</blockquote>
+          <blockquote>That was the longer-term context I had in mind: school gyms and local volleyball courts.</blockquote>
         </div>
       </section>
 
-      <section className="command" aria-labelledby="links">
-        <h2 id="links" className="section-prompt">
+      <section className="command" aria-labelledby="project-links">
+        <h2 id="project-links" className="section-prompt">
           <TermIcon size={13} className="shrink-0" aria-hidden />
           <span className="prompt-dollar" aria-hidden="true">$</span>
-          <span className="prompt-command">cat links.txt</span>
+          <span className="prompt-command">cat project_links.txt</span>
         </h2>
         <div className="command-body">
           <ul className="resource-links">

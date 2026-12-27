@@ -29,6 +29,9 @@ const KEYS = {
   arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right',
   arrowup: 'jump', w: 'jump', ' ': 'jump', arrowdown: 'drop', s: 'drop',
 } as const
+const keyToken = (e: KeyboardEvent) => e.code
+  ? e.code.startsWith('Key') ? e.code.slice(3).toLowerCase() : e.code.toLowerCase()
+  : e.key === ' ' ? 'space' : e.key.toLowerCase()
 type Action = typeof KEYS[keyof typeof KEYS]
 type Platform = { key: string; el: HTMLElement; left: number; right: number; y: number; bottom: number; kind: string }
 type Pickup = { x: number; y: number; area: string }
@@ -260,7 +263,7 @@ export default function PortfolioGame({ onStop }: { onStop: () => void }) {
     function spawn() {
       const p = platforms.find(p => p.kind === 'spawn')
       if (!p) return
-      x = clamp(p.left + Math.min(27, (p.right - p.left) / 2), W / 2, width - W / 2)
+      x = clamp(p.left + Math.min(46, (p.right - p.left) / 2), W / 2, width - W / 2)
       spawnX = x
       feet = p.y; support = p.key; spawned = true
     }
@@ -322,10 +325,10 @@ export default function PortfolioGame({ onStop }: { onStop: () => void }) {
       const action = KEYS[e.key.toLowerCase() as keyof typeof KEYS]
       if (!action || e.key === ' ' && e.target instanceof Element && e.target.closest('button, a[href]')) return
       e.preventDefault()
-      if (!e.repeat) press(action, e.code || e.key, true)
+      if (!e.repeat) press(action, keyToken(e), true)
     }
     const onKeyUp = (e: KeyboardEvent) => {
-      const token = e.code || e.key
+      const token = keyToken(e)
       const action = held.get(token)
       if (action) press(action, token, false)
     }

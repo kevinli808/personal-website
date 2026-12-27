@@ -7,6 +7,7 @@ import {
 import { Terminal, type ThemeName } from './Terminal'
 import PortfolioGame, { useGameReducedMotion } from './PortfolioGame'
 import AutoScorePage from './AutoScorePage'
+import FilmNFishPage from './FilmNFishPage'
 import { copyTextToClipboard } from './clipboard'
 
 // Theme hook: reads the persisted site palette from the document root and toggles it cleanly.
@@ -240,9 +241,21 @@ function HBtn({ active, onClick, children, title }: {
   )
 }
 
-function ExpEntry({ org, role, period, bullets, subEntries }: {
+function TextLink({ href, children }: { href?: string; children: React.ReactNode }) {
+  if (!href) return <>{children}</>
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer"
+      className="no-underline hover:underline focus-visible:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2"
+      style={{ color: 'inherit' }}>
+      {children}
+    </a>
+  )
+}
+
+function ExpEntry({ org, role, period, bullets, href, subEntries }: {
   org: string; role: string; period: string; bullets: string[]
-  subEntries?: { title: string; period: string; bullets: string[] }[]
+  href?: string
+  subEntries?: { title: string; period: string; bullets: string[]; href?: string }[]
 }) {
   return (
     <div data-platform="card" style={{ borderLeftColor: 'var(--border)' }}
@@ -257,10 +270,14 @@ function ExpEntry({ org, role, period, bullets, subEntries }: {
       }}
     >
       <div className="flex flex-wrap gap-x-3 justify-between items-start mb-0.5">
-        <span data-platform="title" className="text-sm font-bold" style={{ color: 'var(--fg)' }}>{org}</span>
+        <span data-platform="title" className="text-sm font-bold" style={{ color: 'var(--fg)' }}>
+          <TextLink href={href}>{org}</TextLink>
+        </span>
         <span data-platform="date" className="text-[11px] tabular-nums shrink-0 mt-0.5" style={{ color: 'var(--fg-muted)' }}>{period}</span>
       </div>
-      <div data-platform="line" className="text-xs italic mb-2" style={{ color: 'var(--fg-muted)' }}>{role}</div>
+      <div data-platform="line" className="text-xs italic mb-2" style={{ color: 'var(--fg-muted)' }}>
+        <TextLink href={href}>{role}</TextLink>
+      </div>
       <ul className="space-y-0.5">
         {bullets.map((b, i) => (
           <li key={i} data-platform="bullet" className="flex gap-2 text-xs" style={{ color: 'var(--fg-muted)' }}>
@@ -274,7 +291,9 @@ function ExpEntry({ org, role, period, bullets, subEntries }: {
           {subEntries.map(entry => (
             <div key={entry.title}>
               <div className="flex flex-wrap gap-x-3 justify-between items-start mb-1">
-                <span data-platform="title" className="text-xs font-bold" style={{ color: 'var(--fg)' }}>{entry.title}</span>
+                <span data-platform="title" className="text-xs font-bold" style={{ color: 'var(--fg)' }}>
+                  <TextLink href={entry.href}>{entry.title}</TextLink>
+                </span>
                 <span data-platform="date" className="text-[10px] tabular-nums shrink-0 mt-0.5" style={{ color: 'var(--fg-muted)' }}>{entry.period}</span>
               </div>
               <ul className="space-y-0.5">
@@ -293,8 +312,9 @@ function ExpEntry({ org, role, period, bullets, subEntries }: {
   )
 }
 
-function ProjEntry({ name, sub, tech, bullets }: {
+function ProjEntry({ name, sub, tech, bullets, href }: {
   name: string; sub: string; tech: string[]; bullets: string[]
+  href?: string
 }) {
   return (
     <div data-platform="card" style={{ border: '1px solid var(--border)' }}
@@ -309,8 +329,12 @@ function ProjEntry({ name, sub, tech, bullets }: {
       }}
     >
       <div className="flex flex-wrap gap-x-3 justify-between items-start mb-2">
-        <span data-platform="title" className="font-bold text-sm" style={{ color: 'var(--fg)' }}>{name}</span>
-        <span data-platform="line" className="text-[11px] italic mt-0.5" style={{ color: 'var(--fg-muted)' }}>{sub}</span>
+        <span data-platform="title" className="font-bold text-sm" style={{ color: 'var(--fg)' }}>
+          <TextLink href={href}>{name}</TextLink>
+        </span>
+        <span data-platform="line" className="text-[11px] italic mt-0.5" style={{ color: 'var(--fg-muted)' }}>
+          <TextLink href={href}>{sub}</TextLink>
+        </span>
       </div>
       <div className="flex flex-wrap mb-3">{tech.map(t => <Tag key={t} t={t} />)}</div>
       <ul className="space-y-0.5">
@@ -332,8 +356,12 @@ export default function App() {
   const audio = useAudio()
   const basePath = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL.slice(0, -1) : import.meta.env.BASE_URL
   const autoScorePath = `${basePath}/projects/auto-score`
+  const filmNFishPath = `${basePath}/projects/film-n-fish`
+  const senateMembershipUrl = 'https://senate.ubc.ca/vancouver/senate-membership-2026-2029/'
+  const curriculumMembershipUrl = 'https://senate.ubc.ca/vancouver/committees/curriculum/'
   const currentPath = window.location.pathname.replace(/\/+$/, '') || '/'
   const isAutoScorePage = currentPath === autoScorePath
+  const isFilmNFishPage = currentPath === filmNFishPath
   const isHomePage = currentPath === (basePath || '/')
   const [copyStatus, setCopyStatus] = useState<'idle' | 'success' | 'error'>('idle')
   const [gamePlaying, setGamePlaying] = useState(false)
@@ -421,7 +449,7 @@ export default function App() {
 
         {/* Row 1: terminal-style identity block and the compact contact badges. */}
         <div style={{ borderBottom: '1px solid var(--border)' }}
-          className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-5 py-2.5 mb-2.5 sm:mb-0 text-xs">
+          className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-0 mb-0 text-xs sm:gap-x-6 sm:px-5 sm:py-2.5">
           <div className="flex items-center gap-1.5">
             <span style={{ color: 'var(--fg-muted)' }}>kevin@ubc:~</span>
             <span style={{ color: 'var(--fg-muted)' }}>$</span>
@@ -438,7 +466,6 @@ export default function App() {
               onMouseLeave={() => setStatusHover(false)}
               style={{
                 position: 'relative',
-                display: 'inline-flex',
                 alignItems: 'center',
                 border: `1px solid ${statusHover ? 'var(--border-strong)' : 'var(--badge-border)'}`,
                 color: statusHover ? 'var(--fg)' : 'var(--badge-text)',
@@ -474,7 +501,7 @@ export default function App() {
               href="mailto:kevin.shangkun.li@gmail.com"
               aria-label="Email Kevin Li"
               style={{ border: '1px solid var(--badge-border)', color: 'var(--badge-text)', textDecoration: 'none' }}
-              className="px-1.5 py-0.5 inline sm:hidden"
+              className="inline-flex min-h-11 items-center whitespace-nowrap px-1.5 py-0.5 sm:hidden"
             >
               [OPEN TO WORK]
             </a>
@@ -483,7 +510,7 @@ export default function App() {
 
         {/* Row 2: audio strip and theme toggle controls for playback, station selection, and theme cycling. */}
         <div style={{ background: 'var(--bg-subtle)' }}
-          className="flex flex-wrap items-center gap-2 px-5 py-2 text-[11px] transition-colors duration-200">
+          className="flex flex-wrap items-center gap-2 px-3 py-1 text-[11px] transition-colors duration-200 sm:px-5 sm:py-2">
           <span style={{ color: 'var(--fg-dim)' }} className="mr-1 hidden sm:inline">AUDIO</span>
 
           <HBtn active={audio.playing} onClick={() => btn(audio.togglePlay)}
@@ -522,7 +549,7 @@ export default function App() {
         className="max-w-2xl mx-auto px-5 pt-10"
         style={{ paddingTop: headerH + 24, paddingBottom: 100, position: 'relative', zIndex: 2 }}
       >
-        {isAutoScorePage ? <AutoScorePage /> : (
+        {isAutoScorePage ? <AutoScorePage /> : isFilmNFishPage ? <FilmNFishPage /> : (
           <>
 
           {/* ── HERO ──────────────────────────────────────────────────────── */}
@@ -576,7 +603,7 @@ export default function App() {
                 Interactive terminal at the bottom · type "help" for commands
               </p>
               {isHomePage && !reduceGameMotion && (
-                <aside className="mt-0.5 -mb-6 flex min-h-11 items-start gap-x-1.5 text-[10px] text-[var(--fg-muted)]">
+                <aside data-platform="line" className="mt-0.5 -mb-6 flex min-h-11 items-start gap-x-1.5 text-[10px] text-[var(--fg-muted)]">
                   <span className="pt-0.5" aria-hidden="true">&gt;</span>
                   <button ref={gameButton} type="button" onClick={() => btn(gamePlaying ? stopGame : () => setGamePlaying(true))}
                     aria-label={gamePlaying ? 'Stop game' : 'Start game'}
@@ -598,13 +625,15 @@ export default function App() {
             <div className="flex items-start gap-3">
               <Folder size={14} style={{ color: 'var(--fg-dim)' }} className="mt-1 shrink-0" />
               <div className="flex-1">
-                <ProjEntry name="Film ’n Fish" sub="3D fishing game"
-                  tech={['React', 'Vite', 'Three.js']}
-                  bullets={[
-                    'Develop a low-poly fishing game using React and Three.js, implementing orbit camera controls, first and third-person navigation, and a cardinal compass to navigate the 3D environment.',
-                    'Add raycasting and projectile trajectory calculations to allow players to aim, charge, and accurately release fishing lines.',
-                    'Design a Settings menu, a Field Journal—which dynamically tracks species discovery, photos, and catches—and an integrated Shop interface.'
-                  ]} />
+                <a href={filmNFishPath} className="block no-underline" style={{ color: 'inherit', textDecoration: 'none' }}>
+                  <ProjEntry name="Film ’n Fish" sub="3D fishing game"
+                    tech={['React', 'Vite', 'Three.js']}
+                    bullets={[
+                      'Develop a low-poly fishing game using React and Three.js, implementing orbit camera controls, first and third-person navigation, and a cardinal compass to navigate the 3D environment.',
+                      'Add raycasting and projectile trajectory calculations to allow players to aim, charge, and accurately release fishing lines.',
+                      'Design a Settings menu, a Field Journal—which dynamically tracks species discovery, photos, and catches—and an integrated Shop interface.'
+                    ]} />
+                </a>
                 <a href={autoScorePath} className="block no-underline" style={{ color: 'inherit', textDecoration: 'none' }}>
                   <ProjEntry name="Auto-Score: The Future of Scorekeeping" sub="Computer vision scoreboard"
                     tech={['C++', 'Python', 'OpenCV', 'ESP32-CAM', 'Arduino']}
@@ -625,7 +654,8 @@ export default function App() {
                   bullets={[
                     'Integrate an 8×8 LED dot matrix and temperature/humidity sensor with an Arduino to develop a Tamagotchi-style interactive toy, strengthening programming and prototyping skills.',
                     'Develop four interactable states to gain experience in hardware-software interfacing.',
-                  ]} />
+                  ]}
+                  href="https://github.com/kevinli808/Desk-Tamagotchi" />
               </div>
             </div>
           </section>
@@ -676,7 +706,8 @@ export default function App() {
                   bullets={[
                     'Work within a multidisciplinary team to incorporate a remote monitoring system (RMS) into the Sustainable Mobile Research Testbed (SMRT) Project to collect various data.',
                     'Build the front-end for the RMS website to allow visualization of sensor data, developing software design skills.',
-                  ]} />
+                  ]}
+                  href="https://www.sustaingineering.com/elec-team" />
               </div>
             </div>
           </section>
@@ -694,6 +725,7 @@ export default function App() {
                     'Represent 8,000+ undergraduate students on the UBC Senate, the highest academic body that creates and manages policy for the university.',
                     'Liaise with the Engineering Undergraduate Society (EUS), Nursing Undergraduate Society (NUS), and Planning Students\' Association (PSA) to bring student perspectives to faculty and university-level discussions.',
                   ]}
+                  href={senateMembershipUrl}
                   subEntries={[
                     {
                       title: 'Curriculum Committee (SCC) - Chair of the Science Subcommittee',
@@ -702,6 +734,7 @@ export default function App() {
                         'Review proposed program and course changes submitted by Faculty Curriculum Committees to provide feedback and ensure policy is followed',
                         'Chair the Science Subcommittee of the Senate Curriculum Committee, coordinating the review of curriculum proposals and presenting recommendations to the general committee',
                       ],
+                      href: curriculumMembershipUrl,
                     },
                     {
                       title: 'Ad Hoc Labour Disruption Preparedness Committee',
@@ -710,13 +743,15 @@ export default function App() {
                         'Committee formed in response to the Canadian Union of Public Employees (CUPE) local 2278--representing UBC Vancouver teaching assistants, tutors, markers, invigilators and academic assistants--voting in favour of taking strike action.',
                         'Elected as the Undergraduate Senator on the committee to ensure undergraduate concerns are heard.',
                       ],
+                      href: 'https://scs-senate-2021.sites.olt.ubc.ca/files/2021/08/20191125-Senate-Labour-Disruption-Policy-and-Guidelines.pdf',
                     },
                   ]} />
                 <ExpEntry org="UBC Engineering Undergraduate Society (EUS)" role="Vice-President First Year Council" period="Oct 2025 – Apr 2026"
                   bullets={[
                     'Represent 1,200+ First Year Engineering Undergraduates on the EWeek Committee, advocating for first-year interests in the planning and coordination of the EUS\'s largest annual event.',
                     'Communicate and collaborate with other undergraduate societies\' first year councils to coordinate joint events.'
-                  ]} />
+                  ]}
+                  href="https://ubcengineers.ca/" />
                 <ExpEntry org="Dept. of National Defence – Vernon Cadet Training Centre" role="Professional Development Staff Cadet" period="Summer 2024"
                   bullets={[
                     'Work in a team of 5 Staff Cadets to create recommendations based on observations of how Staff interact, teach and behave around Course Cadets.', 

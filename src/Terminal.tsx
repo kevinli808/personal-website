@@ -60,29 +60,31 @@ const INPUT_ROW_H = 44
 const MIN_OUT_H   = 0
 const MAX_OUT_H   = 500
 const MOBILE_FOCUS_OUT_H = 144
-const HELP_WIDTH = 42
+const HELP_WIDTH = 45
+interface HelpRow { text: string; small?: boolean; framed?: boolean; keepWhole?: boolean }
 const HELP_TEXT = [
-  'help                  Show this help',
-  'ls / dir              List available files',
-  'cat <file>            Open a section or resume',
-  'Valid files:',
-  '  01_personal_projects.txt',
-  '  02_education.txt',
-  '  03_technical_experience.txt',
-  '  04_leadership_and_extracurricular_activities.txt',
-  '  resume.pdf',
-  'Aliases: old cat filenames still work',
-  'open <project>        Open GitHub repo',
-  'Valid: auto-score, desk-tamagotchi, film-n-fish',
-  'about                 Scroll to the hero',
-  'projects              Scroll to projects',
-  'download              Download resume.pdf',
-  'theme <t>             Dark | Light',
-  'audio <on|off>        Toggle audio',
-  'clear                 Clear terminal',
-  'contact               Copy email to clipboard',
-  'whoami                Display user identity',
-  'ping                  Measure site HTTP latency',
+  { text: 'help                  Show help' },
+  { text: 'ls / dir              List files' },
+  { text: 'cat <file>            Open section/resume' },
+  { text: 'Valid files:', small: true },
+  { text: ' 01_personal_projects.txt', small: true, keepWhole: true },
+  { text: ' 02_education.txt', small: true, keepWhole: true },
+  { text: ' 03_technical_experience.txt', small: true, keepWhole: true },
+  { text: ' 04_leadership_and_extracurricular_activities.txt', small: true, keepWhole: true },
+  { text: ' resume.pdf', small: true, keepWhole: true },
+  { text: 'Aliases: legacy filenames work', small: true },
+  { text: 'open <project>        Open project repo' },
+  { text: 'Valid projects:', small: true },
+  { text: '  auto-score, desk-tamagotchi, film-n-fish', small: true, keepWhole: true },
+  { text: 'about                 Scroll to hero' },
+  { text: 'projects              Scroll to projects' },
+  { text: 'download              Open resume.pdf' },
+  { text: 'theme <t>             Dark | Light' },
+  { text: 'audio <on|off>        Toggle audio' },
+  { text: 'clear                 Clear terminal' },
+  { text: 'contact               Copy email' },
+  { text: 'whoami                Show user identity' },
+  { text: 'ping                  Measure HTTP latency' },
 ]
 const wrapHelpLine = (text: string): string[] => {
   const lines: string[] = []
@@ -95,12 +97,23 @@ const wrapHelpLine = (text: string): string[] => {
   lines.push(text)
   return lines
 }
-const HELP_BOX = [
-  `┌${'─'.repeat(HELP_WIDTH + 2)}┐`,
-  ...HELP_TEXT.flatMap(wrapHelpLine).map(line => `│ ${line.padEnd(HELP_WIDTH)} │`),
-  `└${'─'.repeat(HELP_WIDTH + 2)}┘`,
+const frameHelpLine = (text: string, small = false): HelpRow => ({
+  text: `│ ${text.padEnd(HELP_WIDTH)} │`,
+  small,
+  framed: true,
+})
+const HELP_TOP_LINE = `┌${'─'.repeat(HELP_WIDTH + 2)}┐`
+const HELP_BOTTOM_LINE = `└${'─'.repeat(HELP_WIDTH + 2)}┘`
+const HELP_BOX: HelpRow[] = [
+  { text: HELP_TOP_LINE, framed: true },
+  ...HELP_TEXT.flatMap(({ text, small, keepWhole }) =>
+    (keepWhole ? [text] : wrapHelpLine(text)).map(line => frameHelpLine(line, small))
+  ),
+  { text: HELP_BOTTOM_LINE, framed: true },
 ]
-const GAME_HELP_LINE = 'game / play  Start or stop game'
+const GAME_HELP_LINE = frameHelpLine('game / play  Start or stop game')
+const HELP_FRAMED_LINES = new Set([...HELP_BOX.map(row => row.text), GAME_HELP_LINE.text])
+const HELP_SMALL_LINES = new Set(HELP_BOX.filter(row => row.small).map(row => row.text))
 
 const PING_TIMEOUT_MS = 3000
 let pingRequestId = 0
@@ -324,9 +337,9 @@ export function Terminal({ headerHeight, onTheme, audioPlaying, onAudioToggle, o
         setLines([]); setOutputH(MIN_OUT_H); return
 
       case 'help':
-        push(onGameToggle
-          ? [...HELP_BOX.slice(0, -1), `│ ${GAME_HELP_LINE.padEnd(HELP_WIDTH)} │`, HELP_BOX[HELP_BOX.length - 1]]
-          : HELP_BOX)
+        push((onGameToggle
+          ? [...HELP_BOX.slice(0, -1), GAME_HELP_LINE, HELP_BOX[HELP_BOX.length - 1]]
+          : HELP_BOX).map(row => row.text))
         break
 
       case 'game':
@@ -498,11 +511,43 @@ export function Terminal({ headerHeight, onTheme, audioPlaying, onAudioToggle, o
             padding: '2px 16px 4px',
           }}
         >
-          {lines.map(l => (
-            <div key={l.id} style={{ color: lineColor(l.type), fontSize: '11px', lineHeight: '1.55', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-              {l.text}
-            </div>
-          ))}
+          {lines.map(l => {
+            const framedHelp = HELP_FRAMED_LINES.has(l.text)
+            const smallHelp = HELP_SMALL_LINES.has(l.text)
+            const topHelp = l.text === HELP_TOP_LINE
+            const bottomHelp = l.text === HELP_BOTTOM_LINE
+            return (
+              <div key={l.id} style={{
+                color: lineColor(l.type),
+                fontSize: '11px',
+                lineHeight: '1.55',
+                whiteSpace: framedHelp ? 'pre' : 'pre-wrap',
+                overflowWrap: framedHelp ? 'normal' : 'anywhere',
+                width: framedHelp ? `${HELP_WIDTH + 4}ch` : undefined,
+                maxWidth: framedHelp ? '100%' : undefined,
+                boxSizing: framedHelp ? 'border-box' : undefined,
+                display: framedHelp ? 'flex' : undefined,
+                alignItems: framedHelp ? 'center' : undefined,
+              }}>
+                {topHelp || bottomHelp ? (
+                  <>
+                    <span>{topHelp ? '┌' : '└'}</span>
+                    <span aria-hidden style={{ flex: '1 1 auto', borderTop: '1px solid currentColor' }} />
+                    <span>{topHelp ? '┐' : '┘'}</span>
+                  </>
+                ) : framedHelp ? (
+                  <>
+                    <span>│ </span>
+                    <span style={{ fontSize: smallHelp ? '10px' : '11px', whiteSpace: 'pre' }}>
+                      {l.text.slice(2, -2).trimEnd()}
+                    </span>
+                    <span aria-hidden style={{ flex: '1 1 auto' }} />
+                    <span> │</span>
+                  </>
+                ) : l.text}
+              </div>
+            )
+          })}
         </div>
       )}
 
